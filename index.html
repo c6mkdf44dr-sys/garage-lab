@@ -22,14 +22,30 @@ textarea{width:100%;font:16px Arial;background:var(--bg);color:var(--text);borde
 #lcd{font-size:28px;padding:8px}
 #view{position:relative}#tacho{position:absolute;top:4px;right:4px;width:104px;height:104px;pointer-events:none;background:none}
 #gas{background:#b4541f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{background:#0d1013}
+main{max-width:600px;padding:0}#top{position:static;background:none;padding:0}
+main>h1{position:fixed;z-index:4;top:calc(10px + env(safe-area-inset-top,0px));left:12px;margin:0;font:italic 900 20px Arial;color:#fff;max-width:60%}
+#view{position:fixed;inset:0}#cv{width:100%;height:100%;min-height:0;border-radius:0;background:#0d1013}
+#tacho{top:calc(8px + env(safe-area-inset-top,0px));right:8px}
+#st{position:fixed;z-index:4;left:12px;right:124px;top:calc(62px + env(safe-area-inset-top,0px));margin:0;color:#cfd8e0;font-size:12px;text-shadow:0 1px 3px #000}
+.fx,#dock,nav,.tab.on{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:580px}
+button,select{border-radius:14px;background:rgba(40,45,52,.82);border:1px solid rgba(255,255,255,.16)}
+button.go,nav button.on{background:rgba(22,143,193,.85)}
+#dock{z-index:6;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:30px;background:rgba(20,23,27,.85);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#dock button{margin:0;height:48px;border-radius:24px}#gas{background:rgba(190,90,30,.9)}
+nav{z-index:4;bottom:calc(78px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav button{text-align:left;padding:9px 12px;margin:0;background:rgba(24,28,33,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:18px}
+nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
+.tab.on{z-index:5;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:55%;overflow:auto;padding:8px;border-radius:22px;background:rgba(16,19,23,.93);border:1px solid rgba(255,255,255,.14)}
+.tab section{background:rgba(255,255,255,.05)}.close{margin:0 0 6px}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
 <main><h1>GARAGE LAB · ВАЗ-2110 8V</h1>
 <div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><p id="st"></p>
-<div class="row"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
-<nav><button data-t="0" class="on">Жалоба</button><button data-t="1">Машина</button><button data-t="2">Проверки</button><button data-t="3">Ремонт</button></nav></div>
-<div class="tab on"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
+<div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
+<nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Двери и цвет</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
+<div class="tab"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
 <button id="make" class="go">Сломать так же</button><p id="game">Это тренажёр: он подбирает возможную причину, а настоящую покажет только проверка на машине.</p></section>
 <section><button id="random">Случайная поломка</button><select id="fault"></select></section></div>
 <div class="tab"><section><div class="row"><button id="hood" data-part="hood">Капот</button><button data-part="trunk">Багажник</button><button id="all">Всё</button></div>
@@ -123,6 +139,7 @@ $("eng").onclick=()=>{
  S.eng=true;status({maf:"Обороты плавают",coil:"Двигатель троит",plug:"Двигатель троит",ground:"Работает неровно",fan:"Температура растёт",therm:"Температура растёт"}[S.fault]);};
 function set(f){S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
 function tab(n){all("nav button").forEach((b,i)=>b.classList.toggle("on",i===n));all(".tab").forEach((d,i)=>d.classList.toggle("on",i===n));}
+all(".tab").forEach(d=>{const x=document.createElement("button");x.className="close";x.textContent="Закрыть";x.onclick=()=>tab(-1);d.prepend(x);});
 all("nav button").forEach(b=>b.onclick=()=>tab(+b.dataset.t));
 const pick=l=>l[Math.random()*l.length|0];
 function start(l){pool=l;const f=pick(l);tried=[f];$("fault").value="";set(f);}
@@ -192,7 +209,7 @@ const $=id=>document.getElementById(id),cv=$("cv");
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
-cam.position.set(-6,2.3,5);cam.lookAt(0,.65,0);
+cam.position.set(-6,3.8,5.6);cam.lookAt(0,.3,0);
 // «фотостудия»: светлые панели, которые отражаются в кузове и стёклах
 const studio=new THREE.Scene();studio.background=new THREE.Color(0x55585d);
 for(const [w,h,x,y,z,i] of [[8,3,0,6,0,4],[5,2,-7,2,3,2.5],[5,2,6,3,-5,2],[10,.6,0,2,8,1.5]]){
@@ -208,6 +225,32 @@ sx.fillStyle=gr;sx.fillRect(0,0,128,128);
 const shadow=new THREE.Mesh(new THREE.PlaneGeometry(5.8,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;
 const car=new THREE.Group();scene.add(car);
+scene.background=new THREE.Color(0x0d1013);scene.fog=new THREE.Fog(0x0d1013,13,26);
+const mats={};
+const mat=(c,m=.3,r=.7)=>mats[c+","+m+r]||(mats[c+","+m+r]=new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.5}));
+const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);scene.add(o);return o;};
+const cube=(w,h,d,x,y,z,c,m,r)=>add(new THREE.BoxGeometry(w,h,d),mat(c,m,r),x,y,z);
+const lamp=(w,h,d,x,y,z)=>add(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xeaf6ff}),x,y,z);
+cube(30,.1,30,0,-.06,0,0x2b2f33,.2,.55);
+cube(16,6,.2,0,3,-4.6,0x262b31);cube(.2,6,16,5.6,3,0,0x22272d);
+for(let y=.8;y<6;y+=.45)cube(.05,.04,4,5.47,y,1.2,0x3a424b,.6,.4); // ворота
+for(const z of [-2.1,2.1])cube(6,.01,.07,0,0,z,0xd9a520);
+// верстак с ящиками
+cube(3.6,.9,.8,-1.6,.45,-4,0x1d252d,.5,.45);cube(3.8,.08,.9,-1.6,.94,-4,0x8a9199,.7,.35);
+for(let x=-2.8;x<0;x+=1.2)for(let y=.2;y<.8;y+=.25)cube(1.05,.04,.03,x,y,-3.58,0x168fc1,.4,.4);
+// щит с инструментом
+cube(3.4,1.5,.06,-1.6,2.05,-4.45,0x14181c);
+for(let i=0;i<11;i++){const x=-3.05+i*.29,h=.45+(i%4)*.12;cube(.06,h,.05,x,2.1,-4.39,0xc3cad1,.9,.3);cube(.14,.12,.06,x,2.1+h/2,-4.39,i%3?0xc3cad1:0xd9651f,.7,.3);}
+// стеллаж
+for(const x of [1.2,3.6])cube(.08,3,.6,x,1.5,-4.15,0x59626c,.7,.4);
+for(let y=.35;y<3;y+=.75){cube(2.5,.06,.65,2.4,y,-4.15,0x59626c,.7,.4);for(let i=0;i<3;i++)cube(.65,.4,.5,1.65+i*.75,y+.23,-4.15,(i+Math.round(y*4))%4?0x20262c:0x1b5873);}
+// стопка шин, бочка, тележка
+for(let i=0;i<4;i++)add(new THREE.TorusGeometry(.34,.14,10,24),mat(0x0c0d0e,0,.9),4.7,.15+i*.27,-3.4).rotation.x=Math.PI/2;
+add(new THREE.CylinderGeometry(.35,.35,.95,20),mat(0x9a2f22,.5,.45),4.8,.48,3);
+cube(.7,.7,.5,4.9,.5,1.4,0xb5262b,.5,.35);
+for(const x of [-3,0,3])lamp(1.6,.06,.18,x,3.7,-4.35);
+for(const z of [-2,1.5])lamp(.18,.06,1.6,5.35,3.6,z);
+const fill=new THREE.PointLight(0xbfe4ff,14,12);fill.position.set(1,3.6,-2);scene.add(fill);
 const box=(w,h,d,x,y,c)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));o.position.set(x,y,0);car.add(o);};
 box(4.2,.6,1.7,0,.7,0x9e1b27);box(2,.55,1.5,.2,1.27,0x35566e);
 const parts={},paint=new Map();let files={};
@@ -264,7 +307,8 @@ cv.onpointermove=e=>{if(last!==null){car.rotation.y+=(e.clientX-last)*.01;last=e
 cv.onpointerup=cv.onpointercancel=()=>last=null;
 R.setAnimationLoop(()=>{
  const w=cv.clientWidth,h=cv.clientHeight;
- if(cv.width!==Math.floor(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+ if(cv.width!==Math.floor(w*R.getPixelRatio())||cv.height!==Math.floor(h*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;
+  cam.fov=Math.max(30,2*Math.atan(.3/cam.aspect)*180/Math.PI);cam.updateProjectionMatrix();}
  for(const q of Object.values(parts)){q.t+=((q.open?1:0)-q.t)*.12;q.p.rotation[q.axis]=q.max*q.t;}
  R.render(scene,cam);
 });
