@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GARAGE LAB — диагностика ВАЗ-2110</title>
+<meta name="claude:search" content="Тренажёр автоэлектрика для ВАЗ-2110 8V: 3D-модель автомобиля, виртуальный мультиметр, учебные неисправности и ремонт.">
+<style>
+:root{color-scheme:dark;--bg:#101419;--card:#1b232c;--line:#303b46;--text:#e8edf2;--dim:#93a1af;--acc:#168fc1;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Arial,sans-serif}
+main{max-width:700px;margin:auto;padding:12px}h1{font-size:18px;color:#42c7ff;margin:4px 0 12px}h2{font-size:15px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+button,select{font:inherit;width:100%;padding:11px;margin-top:6px;border-radius:8px;border:1px solid var(--line);background:var(--line);color:var(--text)}
+button.go{background:var(--acc)}.row{display:flex;gap:6px}
+canvas{width:100%;height:280px;display:block;touch-action:none;border-radius:8px}
+#lcd{background:#a9c5a0;color:#142015;text-align:center;font:bold 34px monospace;padding:14px;border-radius:8px;margin-top:8px}
+p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-top:8px}
+</style></head><body><main>
+<h1>GARAGE LAB · ВАЗ-2110 8V</h1>
+<section><canvas id="cv"></canvas>
+<div class="row"><button id="hood">Капот</button><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button></div>
+<p id="st"></p><input id="file" type="file" multiple>
+<p id="msg">Выберите vaz2110_model_light.zip или .fbx вместе с текстурами. Файлы остаются на вашем устройстве.</p></section>
+<section><h2>Неисправность</h2><select id="fault">
+<option value="">Нет</option><option value="fuse">Сгорел предохранитель ЭБУ</option><option value="wire">Обрыв питания ЭБУ</option><option value="ground">Плохая масса двигателя</option><option value="ox">Окисление контакта</option></select>
+<button id="random">Случайная (скрытая)</button></section>
+<section><h2>Мультиметр</h2><div id="lcd">0.00</div>
+<select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
+<p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select>
+<button id="meas" class="go">Измерить</button><p id="note"></p></section>
+<section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p>
+<button data-fix="fuse">Заменить предохранитель</button><button data-fix="wire">Восстановить провод</button><button data-fix="ground">Зачистить массу</button><button data-fix="ox">Очистить контакт</button><p id="rep"></p></section>
+<section><h2>Подсказки</h2><p>Покой АКБ: 12,6–12,8 В. Зарядка: 13,8–14,5 В. Сопротивление меряют только без напряжения. Массу проверяют падением напряжения под нагрузкой. ДПКВ выдаёт переменный сигнал.</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const S={ign:false,eng:false,hood:false,fault:""};
+const P={plus:"АКБ плюс",minus:"АКБ минус",fin:"Предохранитель, вход",fout:"Предохранитель, выход",ecu:"ЭБУ, питание",gnd:"Масса двигателя",a:"ДПКВ A",b:"ДПКВ B"};
+for(const id of ["red","black"])for(const k in P)$(id).add(new Option(P[k],k));
+$("black").value="minus";
+function status(){$("st").textContent="Зажигание: "+(S.ign?"вкл":"выкл")+" · Двигатель: "+(S.eng?"работает":"заглушен")+" · АКБ: "+(S.eng?"14.2":"12.6")+" В";}
+$("hood").onclick=()=>S.hood=!S.hood;
+$("ign").onclick=()=>{S.ign=!S.ign;if(!S.ign)S.eng=false;status();};
+$("eng").onclick=()=>{
+ if(!S.ign){$("st").textContent="Сначала включите зажигание.";return;}
+ if(["fuse","wire"].includes(S.fault)){$("st").textContent="Не заводится.";return;}
+ S.eng=!S.eng;status();};
+function setFault(f){S.fault=f;S.ign=S.eng=false;status();$("lcd").textContent="0.00";$("note").textContent="";$("rep").textContent="";}
+$("fault").onchange=e=>setFault(e.target.value);
+$("random").onclick=()=>{const l=["fuse","wire","ground","ox"];$("fault").value="";setFault(l[Math.random()*4|0]);$("note").textContent="Неисправность загадана. Найдите её.";};
+function volt(p){
+ const u=S.eng?14.2:12.6,f=S.fault;
+ if(p==="plus")return u;
+ if(p==="fin")return u;
+ if(p==="fout")return f==="fuse"?0:u;
+ if(p==="ecu")return !S.ign||f==="fuse"||f==="wire"?0:f==="ox"?8.4:u-.2;
+ if(p==="gnd")return S.eng&&f==="ground"?2.4:S.eng?.08:0;
+ return 0;}
+function ohm(a,b){
+ if(a===b)return 0;
+ const k=[a,b].sort().join();
+ if(k==="fin,fout")return S.fault==="fuse"?Infinity:.2;
+ if(k==="ecu,fout")return S.fault==="wire"?Infinity:S.fault==="ox"?4.8:.2;
+ if(k==="gnd,minus")return S.fault==="ground"?8.5:.1;
+ if(k==="a,b")return 550;
+ return Infinity;}
+$("meas").onclick=()=>{
+ const a=$("red").value,b=$("black").value,m=$("mode").value;let v,n="";
+ if(m==="ohm"){
+  if(S.ign){v="ERR";n="Выключите зажигание.";}
+  else{const r=ohm(a,b);v=r===Infinity?"OL":r.toFixed(1)+" Ω";}
+ }else if(m==="ac"){v=(S.eng&&[a,b].sort().join()==="a,b"?1.8:0).toFixed(2)+" В~";}
+ else v=(volt(a)-volt(b)).toFixed(2)+" В";
+ $("lcd").textContent=v;$("note").textContent=n;};
+document.querySelectorAll("[data-fix]").forEach(x=>x.onclick=()=>{
+ if(S.ign)$("rep").textContent="Сначала выключите зажигание.";
+ else if(x.dataset.fix!==S.fault)$("rep").textContent="Это не помогло.";
+ else{$("fault").value="";setFault("");$("rep").textContent="Неисправность устранена!";}});
+status();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import * as fflate from 'three/addons/libs/fflate.module.js';
+(()=>{
+const $=id=>document.getElementById(id),cv=$("cv");
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
+cam.position.set(-5,3,5);cam.lookAt(0,.6,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x333844,2.5));
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-4,8,5);scene.add(sun);
+const car=new THREE.Group();scene.add(car);
+const box=(w,h,d,x,y,c)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));o.position.set(x,y,0);car.add(o);};
+box(4.2,.6,1.7,0,.7,0x9e1b27);box(2,.55,1.5,.2,1.27,0x35566e);
+let hinge=null,t=0,files={};
+const key=u=>decodeURIComponent(u).split(/[\\/]/).pop().replace(/\.\w+$/,"").toLowerCase();
+const man=new THREE.LoadingManager();
+man.setURLModifier(u=>!/\.(png|jpe?g)$/i.test(u)||/^(data|blob):/.test(u)?u:files[key(u)]||!Object.keys(files).length&&!/windshield/i.test(u)&&""+u.split(/[\\/]/).pop().replace("disk.jpg","disk.jpeg")||"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=");
+function show(m){
+ const bb=o=>new THREE.Box3().setFromObject(o);
+ m.traverse(o=>{if(o.isMesh)for(const x of [].concat(o.material)){x.side=THREE.DoubleSide;if(x.map){x.color.set(0xffffff);}if(/glass/i.test(x.name)){x.alphaMap=null;x.transparent=true;x.opacity=.4;}}});
+ const s=bb(m).getSize(new THREE.Vector3());m.scale.multiplyScalar(4.4/Math.max(s.x,s.y,s.z));
+ const hood=m.getObjectByName("hood");
+ if(hood){const f=bb(hood).getCenter(new THREE.Vector3()).sub(bb(m).getCenter(new THREE.Vector3()));m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.atan2(f.z,f.x)-Math.PI);}
+ const b=bb(m),c=b.getCenter(new THREE.Vector3());m.position.sub(new THREE.Vector3(c.x,b.min.y,c.z));
+ car.clear();car.rotation.y=0;car.add(m);car.updateMatrixWorld(true);hinge=null;
+ if(hood){const h=bb(hood);hinge=new THREE.Group();hinge.position.set(h.max.x,h.max.y,(h.min.z+h.max.z)/2);car.add(hinge);hinge.attach(hood);}
+}
+$("file").onchange=async e=>{
+ let l=[...e.target.files];
+ try{
+  const z=l.find(x=>/\.zip$/i.test(x.name));
+  if(z){$("msg").textContent="Распаковываю архив…";
+   const u=fflate.unzipSync(new Uint8Array(await z.arrayBuffer()));
+   l=Object.keys(u).filter(n=>/\.(fbx|png|jpe?g)$/i.test(n)).map(n=>new File([u[n]],n.split("/").pop()));}
+ }catch(err){$("msg").textContent="Не удалось распаковать: "+err.message;return;}
+ const f=l.find(x=>/\.fbx$/i.test(x.name));
+ if(!f){$("msg").textContent="Выберите zip с моделью или .fbx с текстурами.";return;}
+ files={};for(const x of l)if(x!==f)files[key(x.name)]=URL.createObjectURL(x);
+ $("msg").textContent="Загрузка модели…";
+ try{show(new FBXLoader(man).parse(await f.arrayBuffer(),""));$("msg").textContent="Модель загружена.";}
+ catch(err){console.warn(err);$("msg").textContent="Не удалось открыть модель: "+err.message;}
+};
+let last=null;
+cv.onpointerdown=e=>{last=e.clientX;cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(last!==null){car.rotation.y+=(e.clientX-last)*.01;last=e.clientX;}};
+cv.onpointerup=cv.onpointercancel=()=>last=null;
+R.setAnimationLoop(()=>{
+ const w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.floor(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+ if(hinge){t+=((window.hoodOpen?1:0)-t)*.12;hinge.rotation.z=-t*.9;}
+ R.render(scene,cam);
+});
+$("hood").addEventListener("click",()=>window.hoodOpen=!window.hoodOpen);
+$("msg").textContent="Загрузка модели…";
+new FBXLoader(man).load("CarModel.fbx",m=>{show(m);$("msg").textContent="Модель загружена.";},
+ x=>{$("msg").textContent="Загрузка модели… "+Math.round(x.loaded/1048576)+" МБ";},
+ ()=>{$("msg").textContent="Модель не найдена рядом со страницей.";});
+})();
+</script></body></html>
