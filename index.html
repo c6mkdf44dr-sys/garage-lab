@@ -74,13 +74,17 @@ const CASES=[
 const S={ign:false,eng:false,fault:""};let crank=0,pool=[],tried=[];
 const noCrank=()=>["batt","term","starter"].includes(S.fault),noEcu=()=>["fuse","wire"].includes(S.fault),noStart=()=>noCrank()||noEcu()||["pump","dpkv"].includes(S.fault);
 let ac,muted=false,hum;
-function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
+function audio(){
+ if(!ac||ac.state==="closed"){try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}ac=new (window.AudioContext||window.webkitAudioContext)();hum=null;}
+ if(ac.state!=="running")ac.resume().catch(()=>{});return ac;}
+// iPhone разрешает звук только после касания и может «усыпить» его после сворачивания
+for(const ev of ["touchend","pointerup","click","keydown"])document.addEventListener(ev,()=>{if(!muted)try{audio();}catch(e){}},true);
 function tone(f,t,d,v,type="square"){if(muted)return;try{const a=audio(),o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(f*.6,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d);}catch(e){}}
 function idle(){
  if(!S.eng||muted){if(hum){hum.o.stop();hum=null;}return;}
- try{const a=audio();if(!hum){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=220;o.connect(f).connect(g).connect(a.destination);o.start();hum={o,g};}
+ try{const a=audio();if(!hum){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=900;o.connect(f).connect(g).connect(a.destination);o.start();hum={o,g};}
  const rough=["coil","plug","ground"].includes(S.fault);
- hum.o.frequency.setTargetAtTime(S.fault==="maf"?rpm/20+Math.random()*4:rpm/20+Math.random()*2,a.currentTime,.05);
+ hum.o.frequency.setTargetAtTime(S.fault==="maf"?rpm/10+Math.random()*8:rpm/10+Math.random()*3,a.currentTime,.05);
  hum.g.gain.setTargetAtTime(rough&&Math.random()<.35?.02:.12,a.currentTime,.02);}catch(e){}}
 setInterval(idle,110);
 let rpm=0,gas=false;
