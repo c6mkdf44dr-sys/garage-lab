@@ -38,6 +38,7 @@ nav button{text-align:left;padding:9px 12px;margin:0;background:rgba(24,28,33,.7
 nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 .tab.on{z-index:5;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-height:55%;overflow:auto;padding:8px;border-radius:22px;background:rgba(16,19,23,.93);border:1px solid rgba(255,255,255,.14)}
 .tab section{background:rgba(255,255,255,.05)}.close{margin:0 0 6px}
+#ign{position:relative}#ign.on::after{content:"";position:absolute;top:5px;right:14px;width:8px;height:8px;border-radius:50%;background:#00d40a;box-shadow:0 0 6px #00d40a}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
@@ -127,7 +128,7 @@ setInterval(()=>{
 },50);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="eng")tone(700,0,.05,.08);});
 $("snd").onclick=()=>{muted=!muted;$("snd").textContent="Звук: "+(muted?"выкл":"вкл");idle();};
-function status(t){$("st").textContent="Зажигание "+(S.ign?"вкл":"выкл")+", двигатель "+(S.eng?"работает":"заглушен")+(t?". "+t:"");}
+function status(t){$("ign").classList.toggle("on",S.ign);$("st").textContent="Зажигание "+(S.ign?"вкл":"выкл")+", двигатель "+(S.eng?"работает":"заглушен")+(t?". "+t:"");}
 $("ign").onclick=()=>{S.ign=!S.ign;if(!S.ign){S.eng=false;crank=0;}status();idle();};
 $("eng").onclick=()=>{
  if(!S.ign){status("Сначала включите зажигание");tone(200,0,.15,.1);return;}
@@ -301,9 +302,18 @@ for(const c of [null,"#667788","#e8eaec","#111214","#b51d27","#1f4fa8","#1f7a4a"
 }
 document.querySelectorAll("[data-part]").forEach(x=>x.addEventListener("click",()=>{const q=parts[x.dataset.part];if(q)q.open=!q.open;}));
 $("all").onclick=()=>{const l=Object.values(parts),o=!l.some(q=>q.open);l.forEach(q=>q.open=o);};
-let last=null;
-cv.onpointerdown=e=>{last=e.clientX;cv.setPointerCapture(e.pointerId);};
-cv.onpointermove=e=>{if(last!==null){car.rotation.y+=(e.clientX-last)*.01;last=e.clientX;}};
+// камера ходит вокруг машины, а стены между камерой и машиной прячутся
+cube(16,6,.2,0,3,6,0x262b31);cube(.2,6,16,-6,3,0,0x22272d);
+const walls=scene.children.filter(o=>o.isMesh&&o.position.y>0).map(o=>{const{x,z}=o.position;
+ return [o,z<-3.3?c=>c.z>-3.3:z>5?c=>c.z<5.8:x>4.3?c=>c.x<4.3:x<-5?c=>c.x>-5.8:null];}).filter(w=>w[1]);
+const dist=Math.hypot(6,3.5,5.6);let yaw=Math.atan2(-6,5.6),pitch=Math.asin(3.5/dist),last=null;
+function orbit(){
+ cam.position.set(dist*Math.cos(pitch)*Math.sin(yaw),.3+dist*Math.sin(pitch),dist*Math.cos(pitch)*Math.cos(yaw));
+ cam.lookAt(0,.3,0);for(const [o,seen] of walls)o.visible=seen(cam.position);}
+orbit();
+cv.onpointerdown=e=>{last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);};
+cv.onpointermove=e=>{if(!last)return;yaw-=(e.clientX-last[0])*.008;
+ pitch=Math.min(.9,Math.max(.1,pitch+(e.clientY-last[1])*.005));last=[e.clientX,e.clientY];orbit();};
 cv.onpointerup=cv.onpointercancel=()=>last=null;
 R.setAnimationLoop(()=>{
  const w=cv.clientWidth,h=cv.clientHeight;
