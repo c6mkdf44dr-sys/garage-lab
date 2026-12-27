@@ -13,141 +13,133 @@ button.go{background:var(--acc)}.row{display:flex;gap:6px}
 canvas{width:100%;height:340px;display:block;touch-action:none;border-radius:8px}#cv{background:radial-gradient(circle at 50% 60%,#8b98a6,#2b343f 75%)}
 #lcd{background:#a9c5a0;color:#142015;text-align:center;font:bold 34px monospace;padding:14px;border-radius:8px;margin-top:8px}
 p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-top:8px}
+main{padding:8px}h1{margin:2px 0 6px}
+#cv{height:34vh;min-height:190px}#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-bottom:6px}
+button,select{padding:7px 8px;font-size:13px;margin-top:5px;min-height:36px}button:active{filter:brightness(1.4)}
+nav{display:flex;gap:4px}nav button.on{background:var(--acc)}
+.tab{display:none}.tab.on{display:block}section{padding:10px;margin-bottom:8px}
+textarea{width:100%;font:16px Arial;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+#lcd{font-size:28px;padding:8px}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
-<main>
-<h1>GARAGE LAB · ВАЗ-2110 8V</h1>
-<section><canvas id="cv"></canvas>
-<div class="row"><button id="hood" data-part="hood">Капот</button><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button></div>
+<main><h1>GARAGE LAB · ВАЗ-2110 8V</h1>
+<div id="top"><canvas id="cv"></canvas><p id="st"></p>
+<div class="row"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="snd">Звук: вкл</button></div>
+<nav><button data-t="0" class="on">Жалоба</button><button data-t="1">Машина</button><button data-t="2">Проверки</button><button data-t="3">Ремонт</button></nav></div>
+<div class="tab on"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
+<button id="make" class="go">Сломать так же</button><p id="game">Это тренажёр: он подбирает возможную причину, а настоящую покажет только проверка на машине.</p></section>
+<section><button id="random">Случайная поломка</button><select id="fault"></select></section></div>
+<div class="tab"><section><div class="row"><button id="hood" data-part="hood">Капот</button><button data-part="trunk">Багажник</button><button id="all">Всё</button></div>
 <div class="row"><button data-part="door L front">Перед. левая</button><button data-part="door R front">Перед. правая</button></div>
 <div class="row"><button data-part="door L back">Задняя левая</button><button data-part="door R back">Задняя правая</button></div>
-<div class="row"><button data-part="trunk">Багажник</button><button id="all">Открыть / закрыть всё</button></div>
-<div class="row" id="colors"></div>
-<p id="st"></p></section>
-<section><h2>Испытание</h2><div class="row"><button data-lvl="1">Уровень 1</button><button data-lvl="2">Уровень 2</button><button data-lvl="3">Уровень 3</button></div><p id="game"></p></section>
-<section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan" class="go">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line">Включите зажигание.</p></section>
-<section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Катушка зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c;margin-top:8px"></canvas></section>
-<section><h2>Неисправность</h2><select id="fault">
-<option value="">Нет</option><option value="fuse">Сгорел предохранитель ЭБУ</option><option value="wire">Обрыв питания ЭБУ</option><option value="ground">Плохая масса двигателя</option><option value="ox">Окисление контакта</option></select>
-<button id="random">Случайная (скрытая)</button></section>
-<section><h2>Мультиметр</h2><div id="lcd">0.00</div>
-<select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
-<p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select>
-<button id="meas" class="go">Измерить</button><p id="note"></p></section>
-<section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p>
-<button data-fix="fuse">Заменить предохранитель</button><button data-fix="wire">Восстановить провод</button><button data-fix="ground">Зачистить массу</button><button data-fix="ox">Очистить контакт</button><button data-fix="dpkv">Заменить ДПКВ</button><button data-fix="maf">Заменить ДМРВ</button><button data-fix="pump">Заменить бензонасос</button><button data-fix="coil">Заменить катушку</button><p id="rep"></p></section>
-<section><h2>Подсказки</h2><p>Покой АКБ: 12,6–12,8 В. Зарядка: 13,8–14,5 В. Сопротивление меряют только без напряжения. Массу проверяют падением напряжения под нагрузкой. ДПКВ выдаёт переменный сигнал.</p></section>
+<div class="row" id="colors"></div></section></div>
+<div class="tab"><section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
+<p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select><button id="meas" class="go">Измерить</button><p id="note"></p></section>
+<section><h2>Осмотр</h2><div class="row"><button data-chk="fuel">Давление топлива</button><button data-chk="spark">Искра</button></div><div class="row"><button data-chk="plug">Свечи</button><button data-chk="cool">Охлаждение</button></div><p id="chk"></p></section>
+<section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line"></p></section>
+<section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Модуль зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c"></canvas></section></div>
+<div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
+<div class="row" id="after" hidden><button id="yes" class="go">В жизни помогло</button><button id="no">Не помогло</button></div></section></div>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const S={ign:false,eng:false,hood:false,fault:""};
-const P={plus:"АКБ плюс",minus:"АКБ минус",fin:"Предохранитель, вход",fout:"Предохранитель, выход",ecu:"ЭБУ, питание",gnd:"Масса двигателя",a:"ДПКВ A",b:"ДПКВ B"};
-for(const id of ["red","black"])for(const k in P)$(id).add(new Option(P[k],k));
-$("black").value="minus";
-function status(){$("st").textContent="Зажигание: "+(S.ign?"вкл":"выкл")+" · Двигатель: "+(S.eng?"работает":"заглушен")+" · АКБ: "+(S.eng?"14.2":"12.6")+" В";}
-$("hood").onclick=()=>S.hood=!S.hood;
-$("ign").onclick=()=>{S.ign=!S.ign;if(!S.ign)S.eng=false;status();};
+const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
+// код, название, что чинить, как проверить в жизни
+const F={
+batt:["Разряжен аккумулятор","Зарядить аккумулятор","Измерьте на клеммах: норма в покое 12,6–12,8 В. Зарядите и попробуйте пуск."],
+term:["Окислена клемма АКБ","Зачистить клеммы","Заглушите мотор, снимите сначала минус, зачистите клеммы, поставьте плюс, затем минус и затяните."],
+starter:["Неисправен стартер","Заменить стартер","Передача в нейтрали, ручник. При пуске должно быть напряжение на клемме 50. Если есть, а стартер молчит, проверьте стартер и втягивающее реле."],
+fuse:["Сгорел предохранитель ЭБУ","Заменить предохранитель","Найдите предохранители ЭБУ по руководству и прозвоните. Ставьте только тот же номинал."],
+wire:["Обрыв питания ЭБУ","Восстановить провод","Прозвоните провод питания ЭБУ по схеме при выключенном зажигании."],
+ground:["Плохая масса двигателя","Зачистить массу","Осмотрите провод массы двигатель–кузов, зачистите и затяните."],
+ox:["Окислен контакт ЭБУ","Очистить контакт","Снимите минус с АКБ, осмотрите разъёмы на зелёный налёт."],
+dpkv:["Неисправен ДПКВ","Заменить ДПКВ","Сопротивление датчика обычно 550–750 Ω. Осмотрите разъём и зубчатый шкив."],
+maf:["Неисправен ДМРВ","Заменить ДМРВ","Напряжение сигнала при включённом зажигании около 1,00 В. Осмотрите патрубки на подсос."],
+pump:["Не работает бензонасос","Заменить бензонасос","При включении зажигания насос должен жужжать. Проверьте предохранитель и реле, затем давление манометром. Бензин пожароопасен: без огня и искр."],
+coil:["Неисправен модуль зажигания","Заменить модуль","Проверьте искру разрядником (не держите провода руками) и высоковольтные провода."],
+plug:["Изношены свечи","Заменить свечи","Выкрутите свечи на холодном моторе, посмотрите нагар и зазор."],
+alt:["Нет зарядки от генератора","Проверить ремень и генератор","На работающем моторе на АКБ должно быть 13,8–14,5 В. Проверьте натяжение ремня."],
+fan:["Не работает вентилятор","Заменить вентилятор","На горячем моторе вентилятор должен включаться. Проверьте предохранитель, реле, датчик, мотор. Руки держите дальше от крыльчатки."],
+therm:["Заклинил термостат","Заменить термостат","Прогрейте мотор: нижний патрубок радиатора должен потеплеть. Крышку бачка на горячем не открывать."]};
+const CASES=[
+ [/не крутит|стартер молчит|щелка|щелчк|тишина|не реагир/,["batt","term","starter"]],
+ [/крутит.*не (за|схват)|не (за|схват).*крутит/,["pump","dpkv","fuse","wire"]],
+ [/перегре|кипит|кипя|температур|грее?тся/,["fan","therm"]],
+ [/заряд|аккум|акб|садит|разряж|генератор/,["alt","batt","term"]],
+ [/тро[ий]|дерга|пропуск|вибр|не тянет|тупит/,["plug","coil","maf","ground"]],
+ [/плава|глохн|обороты|холост|расход/,["maf","ox"]],
+ [/не зав[ое]д|не заводи|не запуск|не пуска/,["batt","term","starter","pump","dpkv","fuse","wire"]]];
+const S={ign:false,eng:false,fault:""};let crank=0,pool=[],tried=[];
+const noCrank=()=>["batt","term","starter"].includes(S.fault),noEcu=()=>["fuse","wire"].includes(S.fault),noStart=()=>noCrank()||noEcu()||["pump","dpkv"].includes(S.fault);
+let ac,muted=false,hum;
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
+function tone(f,t,d,v,type="square"){if(muted)return;try{const a=audio(),o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(f*.6,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d);}catch(e){}}
+function idle(){
+ if(!S.eng||muted){if(hum){hum.o.stop();hum=null;}return;}
+ try{const a=audio();if(!hum){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=220;o.connect(f).connect(g).connect(a.destination);o.start();hum={o,g};}
+ const rough=["coil","plug","ground"].includes(S.fault);
+ hum.o.frequency.setTargetAtTime(S.fault==="maf"?30+Math.random()*30:43+Math.random()*2,a.currentTime,.05);
+ hum.g.gain.setTargetAtTime(rough&&Math.random()<.35?.02:.12,a.currentTime,.02);}catch(e){}}
+setInterval(idle,110);
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="eng")tone(700,0,.05,.08);});
+$("snd").onclick=()=>{muted=!muted;$("snd").textContent="Звук: "+(muted?"выкл":"вкл");idle();};
+function status(t){$("st").textContent="Зажигание "+(S.ign?"вкл":"выкл")+", двигатель "+(S.eng?"работает":"заглушен")+(t?". "+t:"");}
+$("ign").onclick=()=>{S.ign=!S.ign;if(!S.ign){S.eng=false;crank=0;}status();idle();};
 $("eng").onclick=()=>{
- if(!S.ign){$("st").textContent="Сначала включите зажигание.";return;}
- if(["fuse","wire"].includes(S.fault)){$("st").textContent="Не заводится.";return;}
- S.eng=!S.eng;status();};
-function setFault(f){S.fault=f;S.ign=S.eng=false;status();$("lcd").textContent="0.00";$("note").textContent="";$("rep").textContent="";}
-$("fault").onchange=e=>setFault(e.target.value);
-$("random").onclick=()=>{const l=["fuse","wire","ground","ox"];$("fault").value="";setFault(l[Math.random()*4|0]);$("note").textContent="Неисправность загадана. Найдите её.";};
-function volt(p){
- const u=S.eng?14.2:12.6,f=S.fault;
- if(p==="plus")return u;
- if(p==="fin")return u;
- if(p==="fout")return f==="fuse"?0:u;
- if(p==="ecu")return !S.ign||f==="fuse"||f==="wire"?0:f==="ox"?8.4:u-.2;
- if(p==="gnd")return S.eng&&f==="ground"?2.4:S.eng?.08:0;
- return 0;}
-function ohm(a,b){
- if(a===b)return 0;
- const k=[a,b].sort().join();
- if(k==="fin,fout")return S.fault==="fuse"?Infinity:.2;
- if(k==="ecu,fout")return S.fault==="wire"?Infinity:S.fault==="ox"?4.8:.2;
- if(k==="gnd,minus")return S.fault==="ground"?8.5:.1;
- if(k==="a,b")return 550;
- return Infinity;}
-$("meas").onclick=()=>{
- const a=$("red").value,b=$("black").value,m=$("mode").value;let v,n="";
- if(m==="ohm"){
-  if(S.ign){v="ERR";n="Выключите зажигание.";}
-  else{const r=ohm(a,b);v=r===Infinity?"OL":r.toFixed(1)+" Ω";}
- }else if(m==="ac"){v=(S.eng&&[a,b].sort().join()==="a,b"?1.8:0).toFixed(2)+" В~";}
- else v=(volt(a)-volt(b)).toFixed(2)+" В";
- $("lcd").textContent=v;$("note").textContent=n;};
-document.querySelectorAll("[data-fix]").forEach(x=>x.onclick=()=>{
- if(S.ign)$("rep").textContent="Сначала выключите зажигание.";
- else if(x.dataset.fix!==S.fault)$("rep").textContent="Это не помогло.";
- else{$("fault").value="";setFault("");$("rep").textContent="Неисправность устранена!";}});
-status();
-</script>
-<script>
-(()=>{
-const F={fuse:"Сгорел предохранитель ЭБУ",wire:"Обрыв питания ЭБУ",ground:"Плохая масса",ox:"Окисление контакта",dpkv:"Неисправен ДПКВ",maf:"Неисправен ДМРВ",pump:"Не работает бензонасос",coil:"Неисправна катушка"};
-for(const k of ["dpkv","maf","pump","coil"])$("fault").add(new Option(F[k],k));
-const noEcu=()=>S.fault==="fuse"||S.fault==="wire";
-let crank=0,game=null;
-const base=ohm;ohm=(a,b)=>S.fault==="dpkv"&&[a,b].sort().join()==="a,b"?Infinity:base(a,b);
-$("eng").onclick=()=>{
- if(!S.ign){$("st").textContent="Сначала включите зажигание.";return;}
- if(S.eng){S.eng=false;status();return;}
+ if(!S.ign){status("Сначала включите зажигание");tone(200,0,.15,.1);return;}
+ if(S.eng){S.eng=false;status();idle();return;}
  crank=Date.now()+4000;
- if(noEcu()||S.fault==="dpkv"||S.fault==="pump"){$("st").textContent="Стартер крутит, двигатель не заводится.";return;}
- S.eng=true;status();
- if(S.fault==="maf")$("st").textContent+=" · обороты плавают";
- if(S.fault==="coil")$("st").textContent+=" · двигатель троит";
-};
-$("scan").onclick=()=>{
- if(!S.ign){$("obd").textContent="Включите зажигание.";return;}
- if(noEcu()){$("obd").textContent="Нет связи с ЭБУ.";return;}
- const code={dpkv:"P0335 — нет сигнала датчика коленвала",maf:"P0102 — низкий сигнал ДМРВ",coil:"P0351 — цепь катушки зажигания",pump:"P0230 — цепь бензонасоса",ox:"P0562 — низкое напряжение бортсети"}[S.fault];
- const rpm=S.eng?(S.fault==="maf"?"600–1400":S.fault==="coil"?"700 (пропуски)":"850"):"0";
- $("obd").textContent=(code||"Ошибок нет")+"\nОбороты: "+rpm+"\nДМРВ: "+(S.fault==="maf"?"0.02":S.eng?"1.38":"0.99")+" В\nДавление топлива: "+(S.fault==="pump"?"0.0":"3.0")+" бар\nПитание ЭБУ: "+(S.fault==="ox"?"8.4":S.eng?"14.0":"12.4")+" В";
-};
-$("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
-const best=()=>{try{return +localStorage.getItem("best")||0}catch(e){return 0}};
-const info=t=>$("game").textContent=t+" Рекорд: "+best();
-info("Найдите неисправность и устраните её.");
-function end(){game=null;$("fault").disabled=false;}
-document.querySelectorAll("[data-lvl]").forEach(b=>b.onclick=()=>{
- const n=+b.dataset.lvl,pool=["fuse","dpkv","pump","maf","coil","wire","ox","ground"].slice(0,[3,5,8][n-1]);
- $("fault").value="";setFault(pool[Math.random()*pool.length|0]);
- $("obd").textContent="Включите зажигание.";$("fault").disabled=true;
- game={n,start:Date.now(),miss:0};
-});
-setInterval(()=>{if(game)info("Уровень "+game.n+" · "+Math.round((Date.now()-game.start)/1000)+" с · ошибок: "+game.miss+".");},1000);
-$("fault").addEventListener("change",end);$("random").addEventListener("click",end);
-document.querySelectorAll("[data-fix]").forEach(x=>x.onclick=()=>{
+ if(noCrank()){for(let i=0;i<3;i++)tone(1400,i*.18,.04,.25);status("Щелчки, стартер не крутит");return;}
+ for(let i=0;i<9;i++)tone(110,i*.13,.11,.2,"sawtooth");
+ if(noStart()){status("Стартер крутит, не заводится");return;}
+ S.eng=true;status({maf:"Обороты плавают",coil:"Двигатель троит",plug:"Двигатель троит",ground:"Работает неровно",fan:"Температура растёт",therm:"Температура растёт"}[S.fault]);};
+function set(f){S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
+function tab(n){all("nav button").forEach((b,i)=>b.classList.toggle("on",i===n));all(".tab").forEach((d,i)=>d.classList.toggle("on",i===n));}
+all("nav button").forEach(b=>b.onclick=()=>tab(+b.dataset.t));
+const pick=l=>l[Math.random()*l.length|0];
+function start(l){pool=l;const f=pick(l);tried=[f];$("fault").value="";set(f);}
+$("make").onclick=()=>{
+ const t=$("q").value.toLowerCase().replace(/ё/g,"е");
+ if(/тормоз|рул[ьея]|пахнет|запах|дым|искрит|плавит/.test(t)){$("game").textContent="Это опасно отрабатывать самому по игре. Не ездите, отключите зажигание и обратитесь в сервис. При огне отойдите и звоните 112.";return;}
+ const c=CASES.find(c=>c[0].test(t));
+ if(!c){$("game").textContent="Пока не понимаю такую жалобу. Напишите: не заводится, не крутит стартер, троит, плавают обороты, садится аккумулятор или перегревается.";return;}
+ start(c[1]);$("game").textContent="Машина сломана. Попробуйте пуск, потом проверьте узлы во вкладке «Проверки».";};
+$("random").onclick=()=>{start(Object.keys(F));$("game").textContent="Поломка загадана.";};
+for(const [v,n] of [["","Выбрать поломку вручную"],...Object.entries(F).map(([k,a])=>[k,a[0]])])$("fault").add(new Option(n,v));
+$("fault").onchange=e=>{pool=[];tried=[];set(e.target.value);};
+for(const k in F){const b=document.createElement("button");b.textContent=F[k][1];b.onclick=()=>{
  if(S.ign){$("rep").textContent="Сначала выключите зажигание.";return;}
- if(x.dataset.fix!==S.fault){$("rep").textContent="Это не помогло.";if(game)game.miss++;return;}
- $("rep").textContent="Устранено: "+F[S.fault]+".";
- if(game){const p=Math.max(100,game.n*1000-Math.round((Date.now()-game.start)/1000)*3-game.miss*200);
-  try{if(p>best())localStorage.setItem("best",p)}catch(e){}
-  end();info("Победа! Очки: "+p+".");}
- $("fault").value="";setFault("");
-});
+ if(k!==S.fault){$("rep").textContent="Это не помогло.";return;}
+ set("");$("rep").textContent="В игре исправлено: "+F[k][0]+".\nПроверьте на машине: "+F[k][2];$("after").hidden=!pool.length;};$("fixes").append(b);}
+$("yes").onclick=()=>{pool=[];$("after").hidden=true;$("rep").textContent="Отлично, причина найдена.";};
+$("no").onclick=()=>{const l=pool.filter(k=>!tried.includes(k));if(!l.length){$("rep").textContent="Варианты в игре закончились. Покажите машину мастеру.";$("after").hidden=true;return;}
+ const f=pick(l);tried.push(f);set(f);$("game").textContent="Загадана другая возможная причина. Ищите снова.";tab(0);};
+const P={plus:"АКБ плюс",minus:"АКБ минус",tp:"Провод на клемме плюс",s50:"Стартер, клемма 50",fin:"Предохранитель, вход",fout:"Предохранитель, выход",ecu:"ЭБУ, питание",gnd:"Масса двигателя",maf:"ДМРВ, сигнал",a:"ДПКВ A",b:"ДПКВ B"};
+for(const id of ["red","black"])for(const k in P)$(id).add(new Option(P[k],k));$("black").value="minus";
+function volt(p){const f=S.fault,cr=Date.now()<crank,u=f==="batt"?11.4:S.eng?(f==="alt"?12.2:14.2):12.6;
+ return {plus:u,fin:u,tp:f==="term"&&cr?7.5:u,s50:cr&&S.ign?(f==="term"?7.5:u-.4):0,fout:f==="fuse"?0:u,ecu:!S.ign||noEcu()?0:f==="ox"?8.4:u-.2,gnd:S.eng?(f==="ground"?2.4:.08):0,maf:S.ign?(f==="maf"?.02:S.eng?1.38:1):0}[p]||0;}
+function ohm(a,b){if(a===b)return 0;const k=[a,b].sort().join(),f=S.fault;
+ if(k==="plus,tp")return f==="term"?3.5:0;if(k==="fin,fout")return f==="fuse"?Infinity:.2;if(k==="ecu,fout")return f==="wire"?Infinity:f==="ox"?4.8:.2;
+ if(k==="gnd,minus")return f==="ground"?8.5:.1;if(k==="a,b")return f==="dpkv"?Infinity:650;return Infinity;}
+$("meas").onclick=()=>{const a=$("red").value,b=$("black").value,m=$("mode").value;let v;$("note").textContent="";
+ if(m==="ohm"){if(S.ign){v="ERR";$("note").textContent="Выключите зажигание.";}else{const r=ohm(a,b);v=r===Infinity?"OL":r.toFixed(1)+" Ω";}}
+ else if(m==="ac")v=((S.eng||(Date.now()<crank&&!noCrank()))&&S.fault!=="dpkv"&&[a,b].sort().join()==="a,b"?1.8:0).toFixed(2)+" В~";
+ else v=(volt(a)-volt(b)).toFixed(2)+" В";$("lcd").textContent=v;};
+all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("chk").textContent=
+ k==="fuel"?(!S.ign?"Включите зажигание.":"Давление: "+(f==="pump"||noEcu()?"0":"3,0")+" бар"):
+ k==="spark"?(!S.ign?"Включите зажигание.":noCrank()?"Стартер не крутит, искру не проверить.":noEcu()||f==="dpkv"?"Искры нет.":f==="coil"?"Искры нет на двух цилиндрах.":f==="plug"?"Искра на проводах есть.":"Искра есть на всех."):
+ k==="plug"?(f==="plug"?"Чёрный нагар, большой зазор.":"Свечи в норме."):
+ f==="fan"?"Мотор горячий, вентилятор стоит.":f==="therm"?"Мотор горячий, нижний патрубок радиатора холодный.":"Охлаждение в норме.";});
+$("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет");};
+$("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
 const g=$("osc").getContext("2d");let ph=0;
-setInterval(()=>{
- const ch=$("ch").value,live=S.eng||Date.now()<crank;ph+=live?9:0;
- g.clearRect(0,0,600,220);g.strokeStyle="#1d4a2c";g.lineWidth=1;g.beginPath();
- for(let x=0;x<=600;x+=60){g.moveTo(x,0);g.lineTo(x,220);}for(let y=0;y<=220;y+=44){g.moveTo(0,y);g.lineTo(600,y);}g.stroke();
- g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
- for(let x=0;x<=600;x+=2){
-  const u=x+ph;let y=110;
-  if(live&&!noEcu()){
-   if(ch==="dpkv"&&S.fault!=="dpkv")y=110-(u%600<40?0:Math.sin(u/6)*70);
-   if(ch==="maf")y=S.fault==="maf"?205:140+Math.sin(u/40)*12;
-   if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}
-  }else if(ch!=="dpkv")y=200;
-  x?g.lineTo(x,y):g.moveTo(x,y);
- }
- g.stroke();
-},60);
-})();
+setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank())&&!noEcu();ph+=live?9:0;g.clearRect(0,0,600,220);g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
+ for(let x=0;x<=600;x+=2){const u=x+ph;let y=ch==="dpkv"?110:200;if(live){
+  if(ch==="dpkv"&&S.fault!=="dpkv")y=110-(u%600<40?0:Math.sin(u/6)*70);
+  if(ch==="maf")y=S.fault==="maf"?205:140+Math.sin(u/40)*12;
+  if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}}
+  x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();},60);
+status();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
