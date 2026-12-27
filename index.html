@@ -13,12 +13,14 @@ button.go{background:var(--acc)}.row{display:flex;gap:6px}
 canvas{width:100%;height:280px;display:block;touch-action:none;border-radius:8px}
 #lcd{background:#a9c5a0;color:#142015;text-align:center;font:bold 34px monospace;padding:14px;border-radius:8px;margin-top:8px}
 p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-top:8px}
-</style></head><body><main>
+</style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
+<h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
+<button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
+<main>
 <h1>GARAGE LAB · ВАЗ-2110 8V</h1>
 <section><canvas id="cv"></canvas>
 <div class="row"><button id="hood">Капот</button><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button></div>
-<p id="st"></p><input id="file" type="file" multiple>
-<p id="msg">Выберите vaz2110_model_light.zip или .fbx вместе с текстурами. Файлы остаются на вашем устройстве.</p></section>
+<p id="st"></p></section>
 <section><h2>Неисправность</h2><select id="fault">
 <option value="">Нет</option><option value="fuse">Сгорел предохранитель ЭБУ</option><option value="wire">Обрыв питания ЭБУ</option><option value="ground">Плохая масса двигателя</option><option value="ox">Окисление контакта</option></select>
 <button id="random">Случайная (скрытая)</button></section>
@@ -78,9 +80,22 @@ status();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'three';
-import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
-import * as fflate from 'three/addons/libs/fflate.module.js';
+const msg=document.getElementById("msg");
+const V="three@0.160.0",J="/examples/jsm/";
+const sources=[
+ ["three",        "three/addons/loaders/FBXLoader.js",              "three/addons/libs/fflate.module.js"],
+ ["https://esm.sh/"+V, "https://esm.sh/"+V+J+"loaders/FBXLoader.js", "https://esm.sh/"+V+J+"libs/fflate.module.js"],
+ ["https://unpkg.com/"+V+"?module", "https://unpkg.com/"+V+J+"loaders/FBXLoader.js?module", "https://unpkg.com/"+V+J+"libs/fflate.module.js?module"]
+];
+let THREE,FBXLoader,fflate,error;
+for(let i=0;i<sources.length&&!FBXLoader;i++){
+ msg.textContent="Подключаю 3D, попытка "+(i+1)+" из 3…";
+ try{
+  const [t,f,z]=await Promise.all(sources[i].map(u=>import(u)));
+  THREE=t;fflate=z;FBXLoader=f.FBXLoader;
+ }catch(e){error=e;}
+}
+if(!FBXLoader){msg.textContent="3D не загрузилось: "+(error&&error.message);throw error;}
 (()=>{
 const $=id=>document.getElementById(id),cv=$("cv");
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -105,21 +120,6 @@ function show(m){
  car.clear();car.rotation.y=0;car.add(m);car.updateMatrixWorld(true);hinge=null;
  if(hood){const h=bb(hood);hinge=new THREE.Group();hinge.position.set(h.max.x,h.max.y,(h.min.z+h.max.z)/2);car.add(hinge);hinge.attach(hood);}
 }
-$("file").onchange=async e=>{
- let l=[...e.target.files];
- try{
-  const z=l.find(x=>/\.zip$/i.test(x.name));
-  if(z){$("msg").textContent="Распаковываю архив…";
-   const u=fflate.unzipSync(new Uint8Array(await z.arrayBuffer()));
-   l=Object.keys(u).filter(n=>/\.(fbx|png|jpe?g)$/i.test(n)).map(n=>new File([u[n]],n.split("/").pop()));}
- }catch(err){$("msg").textContent="Не удалось распаковать: "+err.message;return;}
- const f=l.find(x=>/\.fbx$/i.test(x.name));
- if(!f){$("msg").textContent="Выберите zip с моделью или .fbx с текстурами.";return;}
- files={};for(const x of l)if(x!==f)files[key(x.name)]=URL.createObjectURL(x);
- $("msg").textContent="Загрузка модели…";
- try{show(new FBXLoader(man).parse(await f.arrayBuffer(),""));$("msg").textContent="Модель загружена.";}
- catch(err){console.warn(err);$("msg").textContent="Не удалось открыть модель: "+err.message;}
-};
 let last=null;
 cv.onpointerdown=e=>{last=e.clientX;cv.setPointerCapture(e.pointerId);};
 cv.onpointermove=e=>{if(last!==null){car.rotation.y+=(e.clientX-last)*.01;last=e.clientX;}};
@@ -131,9 +131,11 @@ R.setAnimationLoop(()=>{
  R.render(scene,cam);
 });
 $("hood").addEventListener("click",()=>window.hoodOpen=!window.hoodOpen);
-$("msg").textContent="Загрузка модели…";
-new FBXLoader(man).load("CarModel.fbx",m=>{show(m);$("msg").textContent="Модель загружена.";},
- x=>{$("msg").textContent="Загрузка модели… "+Math.round(x.loaded/1048576)+" МБ";},
- ()=>{$("msg").textContent="Модель не найдена рядом со страницей.";});
+let failed=false;
+man.onLoad=()=>{if(!failed)$("load").style.display="none";};
+$("msg").textContent="Загрузка машины…";
+new FBXLoader(man).load("CarModel.fbx",m=>show(m),
+ x=>{$("msg").textContent="Загрузка машины… "+(x.total?Math.round(x.loaded/x.total*100)+"%":Math.round(x.loaded/1048576)+" МБ");},
+ e=>{failed=true;console.warn(e);$("msg").textContent="Не удалось загрузить модель.";});
 })();
 </script></body></html>
