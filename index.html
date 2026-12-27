@@ -10,7 +10,7 @@ main{max-width:700px;margin:auto;padding:12px}h1{font-size:18px;color:#42c7ff;ma
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 button,select{font:inherit;width:100%;padding:11px;margin-top:6px;border-radius:8px;border:1px solid var(--line);background:var(--line);color:var(--text)}
 button.go{background:var(--acc)}.row{display:flex;gap:6px}
-canvas{width:100%;height:340px;display:block;touch-action:none;border-radius:8px}#cv{background:radial-gradient(circle at 50% 60%,#8b98a6,#2b343f 75%)}
+canvas{width:100%;height:340px;display:block;touch-action:none;border-radius:8px}#cv{background:radial-gradient(ellipse at 50% 55%,#85878a,#45474a 85%)}
 #lcd{background:#a9c5a0;color:#142015;text-align:center;font:bold 34px monospace;padding:14px;border-radius:8px;margin-top:8px}
 p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-top:8px}
 main{padding:8px}h1{margin:2px 0 6px}
@@ -20,12 +20,14 @@ nav{display:flex;gap:4px}nav button.on{background:var(--acc)}
 .tab{display:none}.tab.on{display:block}section{padding:10px;margin-bottom:8px}
 textarea{width:100%;font:16px Arial;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
 #lcd{font-size:28px;padding:8px}
+#view{position:relative}#tacho{position:absolute;top:4px;right:4px;width:104px;height:104px;pointer-events:none;background:none}
+#gas{background:#b4541f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
 <main><h1>GARAGE LAB · ВАЗ-2110 8V</h1>
-<div id="top"><canvas id="cv"></canvas><p id="st"></p>
-<div class="row"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="snd">Звук: вкл</button></div>
+<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><p id="st"></p>
+<div class="row"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
 <nav><button data-t="0" class="on">Жалоба</button><button data-t="1">Машина</button><button data-t="2">Проверки</button><button data-t="3">Ремонт</button></nav></div>
 <div class="tab on"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
 <button id="make" class="go">Сломать так же</button><p id="game">Это тренажёр: он подбирает возможную причину, а настоящую покажет только проверка на машине.</p></section>
@@ -78,9 +80,31 @@ function idle(){
  if(!S.eng||muted){if(hum){hum.o.stop();hum=null;}return;}
  try{const a=audio();if(!hum){const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=220;o.connect(f).connect(g).connect(a.destination);o.start();hum={o,g};}
  const rough=["coil","plug","ground"].includes(S.fault);
- hum.o.frequency.setTargetAtTime(S.fault==="maf"?30+Math.random()*30:43+Math.random()*2,a.currentTime,.05);
+ hum.o.frequency.setTargetAtTime(S.fault==="maf"?rpm/20+Math.random()*4:rpm/20+Math.random()*2,a.currentTime,.05);
  hum.g.gain.setTargetAtTime(rough&&Math.random()<.35?.02:.12,a.currentTime,.02);}catch(e){}}
 setInterval(idle,110);
+let rpm=0,gas=false;
+const gb=$("gas");
+gb.onpointerdown=e=>{gb.setPointerCapture(e.pointerId);gas=true;if(!S.eng)status("Газ работает после запуска двигателя");};
+gb.onpointerup=gb.onpointercancel=gb.onlostpointercapture=()=>gas=false;
+gb.onkeydown=e=>{if(e.key===" "||e.key==="Enter")gas=true;};gb.onkeyup=gb.onblur=()=>gas=false;
+gb.oncontextmenu=e=>e.preventDefault();
+const tg=$("tacho").getContext("2d"),ang=v=>Math.PI*(.75+1.5*v/8000);
+setInterval(()=>{
+ const f=S.fault,rough=["coil","plug","ground"].includes(f);
+ let t=0;
+ if(S.eng){t=gas?({coil:3500,plug:4000,maf:3000,ground:4500}[f]||6000):850;
+  if(f==="maf")t+=Math.sin(Date.now()/350)*(gas?500:300)+Math.random()*100;
+  else if(rough)t+=(Math.random()-.6)*350;}
+ else if(Date.now()<crank&&S.ign&&!noCrank())t=220;
+ rpm+=(t-rpm)*(t>rpm?.12:.08);if(rpm<5)rpm=0;
+ const c=tg;c.clearRect(0,0,208,208);c.fillStyle="rgba(10,14,18,.8)";c.beginPath();c.arc(104,104,102,0,7);c.fill();
+ c.lineWidth=10;c.strokeStyle="#c62828";c.beginPath();c.arc(104,104,88,ang(6000),ang(8000));c.stroke();
+ c.fillStyle=c.strokeStyle="#e8edf2";c.font="20px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=3;
+ for(let i=0;i<=8;i++){const a=ang(i*1000),x=Math.cos(a),y=Math.sin(a);c.beginPath();c.moveTo(104+x*82,104+y*82);c.lineTo(104+x*94,104+y*94);c.stroke();c.fillText(i,104+x*64,104+y*64);}
+ const a=ang(Math.max(0,rpm));c.strokeStyle="#ff7a2f";c.lineWidth=5;c.beginPath();c.moveTo(104,104);c.lineTo(104+Math.cos(a)*76,104+Math.sin(a)*76);c.stroke();
+ c.fillText(Math.round(rpm/10)*10,104,150);c.font="15px Arial";c.fillText("об/мин",104,172);
+},50);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="eng")tone(700,0,.05,.08);});
 $("snd").onclick=()=>{muted=!muted;$("snd").textContent="Звук: "+(muted?"выкл":"вкл");idle();};
 function status(t){$("st").textContent="Зажигание "+(S.ign?"вкл":"выкл")+", двигатель "+(S.eng?"работает":"заглушен")+(t?". "+t:"");}
@@ -130,7 +154,7 @@ all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("c
  k==="spark"?(!S.ign?"Включите зажигание.":noCrank()?"Стартер не крутит, искру не проверить.":noEcu()||f==="dpkv"?"Искры нет.":f==="coil"?"Искры нет на двух цилиндрах.":f==="plug"?"Искра на проводах есть.":"Искра есть на всех."):
  k==="plug"?(f==="plug"?"Чёрный нагар, большой зазор.":"Свечи в норме."):
  f==="fan"?"Мотор горячий, вентилятор стоит.":f==="therm"?"Мотор горячий, нижний патрубок радиатора холодный.":"Охлаждение в норме.";});
-$("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет");};
+$("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет")+"\nОбороты: "+Math.round(rpm/10)*10;};
 $("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
 const g=$("osc").getContext("2d");let ph=0;
 setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank())&&!noEcu();ph+=live?9:0;g.clearRect(0,0,600,220);g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
@@ -162,11 +186,23 @@ if(!FBXLoader){msg.textContent="3D не загрузилось: "+(error&&error.
 (()=>{
 const $=id=>document.getElementById(id),cv=$("cv");
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);
-cam.position.set(-3.9,2.5,3.9);cam.lookAt(0,.65,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0x777f8c,3.5));
-const sun=new THREE.DirectionalLight(0xffffff,3);sun.position.set(-4,8,5);scene.add(sun);
-const back=new THREE.DirectionalLight(0xbfd8ff,2);back.position.set(5,4,-5);scene.add(back);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
+cam.position.set(-6,2.3,5);cam.lookAt(0,.65,0);
+// «фотостудия»: светлые панели, которые отражаются в кузове и стёклах
+const studio=new THREE.Scene();studio.background=new THREE.Color(0x55585d);
+for(const [w,h,x,y,z,i] of [[8,3,0,6,0,4],[5,2,-7,2,3,2.5],[5,2,6,3,-5,2],[10,.6,0,2,8,1.5]]){
+ const l=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+ l.material.color.setScalar(i);l.position.set(x,y,z);l.lookAt(0,0,0);studio.add(l);}
+scene.environment=new THREE.PMREMGenerator(R).fromScene(studio,.04).texture;
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-4,8,5);scene.add(sun);
+// мягкая тень под машиной
+const sc=document.createElement("canvas");sc.width=sc.height=128;
+const sx=sc.getContext("2d"),gr=sx.createRadialGradient(64,64,20,64,64,64);
+gr.addColorStop(0,"rgba(0,0,0,.75)");gr.addColorStop(.6,"rgba(0,0,0,.45)");gr.addColorStop(1,"rgba(0,0,0,0)");
+sx.fillStyle=gr;sx.fillRect(0,0,128,128);
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(5.8,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=.005;
 const car=new THREE.Group();scene.add(car);
 const box=(w,h,d,x,y,c)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c}));o.position.set(x,y,0);car.add(o);};
 box(4.2,.6,1.7,0,.7,0x9e1b27);box(2,.55,1.5,.2,1.27,0x35566e);
@@ -174,15 +210,25 @@ const parts={},paint=new Map();let files={};
 const key=u=>decodeURIComponent(u).split(/[\\/]/).pop().replace(/\.\w+$/,"").toLowerCase();
 const man=new THREE.LoadingManager();
 man.setURLModifier(u=>!/\.(png|jpe?g)$/i.test(u)||/^(data|blob):/.test(u)?u:files[key(u)]||!Object.keys(files).length&&!/windshield/i.test(u)&&""+u.split(/[\\/]/).pop().replace("disk.jpg","disk.jpeg")||"data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=");
+const made=new Map();
+function pbr(x){
+ if(made.has(x))return made.get(x);
+ const n=x.name||"",paintM=n==="Car Paint",glass=/glass|windshield/i.test(n),rubber=/kama|tire|tyre|rubber|plastic/i.test(n);
+ const y=new THREE.MeshStandardMaterial({name:n,color:x.color,map:x.map,normalMap:x.normalMap,alphaMap:x.alphaMap,transparent:x.transparent,opacity:x.opacity,alphaTest:x.alphaTest,side:x.side,
+  metalness:paintM?.55:glass?.2:.1,roughness:paintM?.3:glass?.05:rubber?.9:.55,envMapIntensity:glass?1.6:1});
+ if(y.map)y.map.colorSpace=THREE.SRGBColorSpace;
+ made.set(x,y);return y;
+}
 function show(m){
  const bb=o=>new THREE.Box3().setFromObject(o);
  m.traverse(o=>{if(o.isMesh&&Array.isArray(o.material)&&!o.geometry.groups.length)o.material=o.material[0];});
  m.traverse(o=>{if(o.isMesh)for(const x of [].concat(o.material)){x.side=THREE.DoubleSide;if(x.map){x.color.set(0xffffff);}if(/glass/i.test(x.name)){x.alphaMap=null;x.transparent=true;x.opacity=.4;}}});
+ m.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(pbr):pbr(o.material);});
  const s=bb(m).getSize(new THREE.Vector3());m.scale.multiplyScalar(4.4/Math.max(s.x,s.y,s.z));
  const hood=m.getObjectByName("hood")||m.getObjectByName("hood",true);
  if(hood){const f=bb(hood).getCenter(new THREE.Vector3()).sub(bb(m).getCenter(new THREE.Vector3()));m.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.atan2(f.z,f.x)-Math.PI);}
  const b=bb(m),c=b.getCenter(new THREE.Vector3());m.position.sub(new THREE.Vector3(c.x,b.min.y,c.z));
- car.clear();car.rotation.y=0;car.add(m);car.updateMatrixWorld(true);
+ car.clear();car.rotation.y=0;car.add(m,shadow);car.updateMatrixWorld(true);
  for(const k in parts)delete parts[k];
  for(const name of ["hood","trunk","door L front","door R front","door L back","door R back"]){
   const o=m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
@@ -201,7 +247,7 @@ function show(m){
 function setColor(c){
  for(const [x,was] of paint){x.map=c?null:was.map;if(c)x.color.set(c);else x.color.copy(was.color);x.needsUpdate=true;}
 }
-for(const c of [null,"#e8eaec","#111214","#b51d27","#1f4fa8","#1f7a4a","#f2b705"]){
+for(const c of [null,"#667788","#e8eaec","#111214","#b51d27","#1f4fa8","#1f7a4a","#f2b705"]){
  const x=document.createElement("button");x.style.background=c||"";x.style.minHeight="40px";
  x.textContent=c?"":"Зав.";x.setAttribute("aria-label",c?"Цвет "+c:"Заводской цвет");
  x.onclick=()=>setColor(c);$("colors").append(x);
@@ -221,7 +267,7 @@ R.setAnimationLoop(()=>{
 let failed=false;
 man.onLoad=()=>{if(!failed)$("load").style.display="none";};
 $("msg").textContent="Загрузка машины…";
-new FBXLoader(man).load("CarModel.fbx",m=>show(m),
+new FBXLoader(man).load("CarModel.fbx",m=>{show(m);setColor("#667788");},
  x=>{$("msg").textContent="Загрузка машины… "+(x.total?Math.round(x.loaded/x.total*100)+"%":Math.round(x.loaded/1048576)+" МБ");},
  e=>{failed=true;console.warn(e);$("msg").textContent="Не удалось загрузить модель.";});
 })();
