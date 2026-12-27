@@ -25,6 +25,9 @@ p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-to
 <div class="row"><button data-part="trunk">Багажник</button><button id="all">Открыть / закрыть всё</button></div>
 <div class="row" id="colors"></div>
 <p id="st"></p></section>
+<section><h2>Испытание</h2><div class="row"><button data-lvl="1">Уровень 1</button><button data-lvl="2">Уровень 2</button><button data-lvl="3">Уровень 3</button></div><p id="game"></p></section>
+<section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan" class="go">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line">Включите зажигание.</p></section>
+<section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Катушка зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c;margin-top:8px"></canvas></section>
 <section><h2>Неисправность</h2><select id="fault">
 <option value="">Нет</option><option value="fuse">Сгорел предохранитель ЭБУ</option><option value="wire">Обрыв питания ЭБУ</option><option value="ground">Плохая масса двигателя</option><option value="ox">Окисление контакта</option></select>
 <button id="random">Случайная (скрытая)</button></section>
@@ -33,7 +36,7 @@ p{color:var(--dim);line-height:1.5;margin:8px 0 0}input{max-width:100%;margin-to
 <p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select>
 <button id="meas" class="go">Измерить</button><p id="note"></p></section>
 <section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p>
-<button data-fix="fuse">Заменить предохранитель</button><button data-fix="wire">Восстановить провод</button><button data-fix="ground">Зачистить массу</button><button data-fix="ox">Очистить контакт</button><p id="rep"></p></section>
+<button data-fix="fuse">Заменить предохранитель</button><button data-fix="wire">Восстановить провод</button><button data-fix="ground">Зачистить массу</button><button data-fix="ox">Очистить контакт</button><button data-fix="dpkv">Заменить ДПКВ</button><button data-fix="maf">Заменить ДМРВ</button><button data-fix="pump">Заменить бензонасос</button><button data-fix="coil">Заменить катушку</button><p id="rep"></p></section>
 <section><h2>Подсказки</h2><p>Покой АКБ: 12,6–12,8 В. Зарядка: 13,8–14,5 В. Сопротивление меряют только без напряжения. Массу проверяют падением напряжения под нагрузкой. ДПКВ выдаёт переменный сигнал.</p></section>
 </main>
 <script>
@@ -81,6 +84,70 @@ document.querySelectorAll("[data-fix]").forEach(x=>x.onclick=()=>{
  else if(x.dataset.fix!==S.fault)$("rep").textContent="Это не помогло.";
  else{$("fault").value="";setFault("");$("rep").textContent="Неисправность устранена!";}});
 status();
+</script>
+<script>
+(()=>{
+const F={fuse:"Сгорел предохранитель ЭБУ",wire:"Обрыв питания ЭБУ",ground:"Плохая масса",ox:"Окисление контакта",dpkv:"Неисправен ДПКВ",maf:"Неисправен ДМРВ",pump:"Не работает бензонасос",coil:"Неисправна катушка"};
+for(const k of ["dpkv","maf","pump","coil"])$("fault").add(new Option(F[k],k));
+const noEcu=()=>S.fault==="fuse"||S.fault==="wire";
+let crank=0,game=null;
+const base=ohm;ohm=(a,b)=>S.fault==="dpkv"&&[a,b].sort().join()==="a,b"?Infinity:base(a,b);
+$("eng").onclick=()=>{
+ if(!S.ign){$("st").textContent="Сначала включите зажигание.";return;}
+ if(S.eng){S.eng=false;status();return;}
+ crank=Date.now()+4000;
+ if(noEcu()||S.fault==="dpkv"||S.fault==="pump"){$("st").textContent="Стартер крутит, двигатель не заводится.";return;}
+ S.eng=true;status();
+ if(S.fault==="maf")$("st").textContent+=" · обороты плавают";
+ if(S.fault==="coil")$("st").textContent+=" · двигатель троит";
+};
+$("scan").onclick=()=>{
+ if(!S.ign){$("obd").textContent="Включите зажигание.";return;}
+ if(noEcu()){$("obd").textContent="Нет связи с ЭБУ.";return;}
+ const code={dpkv:"P0335 — нет сигнала датчика коленвала",maf:"P0102 — низкий сигнал ДМРВ",coil:"P0351 — цепь катушки зажигания",pump:"P0230 — цепь бензонасоса",ox:"P0562 — низкое напряжение бортсети"}[S.fault];
+ const rpm=S.eng?(S.fault==="maf"?"600–1400":S.fault==="coil"?"700 (пропуски)":"850"):"0";
+ $("obd").textContent=(code||"Ошибок нет")+"\nОбороты: "+rpm+"\nДМРВ: "+(S.fault==="maf"?"0.02":S.eng?"1.38":"0.99")+" В\nДавление топлива: "+(S.fault==="pump"?"0.0":"3.0")+" бар\nПитание ЭБУ: "+(S.fault==="ox"?"8.4":S.eng?"14.0":"12.4")+" В";
+};
+$("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
+const best=()=>{try{return +localStorage.getItem("best")||0}catch(e){return 0}};
+const info=t=>$("game").textContent=t+" Рекорд: "+best();
+info("Найдите неисправность и устраните её.");
+function end(){game=null;$("fault").disabled=false;}
+document.querySelectorAll("[data-lvl]").forEach(b=>b.onclick=()=>{
+ const n=+b.dataset.lvl,pool=["fuse","dpkv","pump","maf","coil","wire","ox","ground"].slice(0,[3,5,8][n-1]);
+ $("fault").value="";setFault(pool[Math.random()*pool.length|0]);
+ $("obd").textContent="Включите зажигание.";$("fault").disabled=true;
+ game={n,start:Date.now(),miss:0};
+});
+setInterval(()=>{if(game)info("Уровень "+game.n+" · "+Math.round((Date.now()-game.start)/1000)+" с · ошибок: "+game.miss+".");},1000);
+$("fault").addEventListener("change",end);$("random").addEventListener("click",end);
+document.querySelectorAll("[data-fix]").forEach(x=>x.onclick=()=>{
+ if(S.ign){$("rep").textContent="Сначала выключите зажигание.";return;}
+ if(x.dataset.fix!==S.fault){$("rep").textContent="Это не помогло.";if(game)game.miss++;return;}
+ $("rep").textContent="Устранено: "+F[S.fault]+".";
+ if(game){const p=Math.max(100,game.n*1000-Math.round((Date.now()-game.start)/1000)*3-game.miss*200);
+  try{if(p>best())localStorage.setItem("best",p)}catch(e){}
+  end();info("Победа! Очки: "+p+".");}
+ $("fault").value="";setFault("");
+});
+const g=$("osc").getContext("2d");let ph=0;
+setInterval(()=>{
+ const ch=$("ch").value,live=S.eng||Date.now()<crank;ph+=live?9:0;
+ g.clearRect(0,0,600,220);g.strokeStyle="#1d4a2c";g.lineWidth=1;g.beginPath();
+ for(let x=0;x<=600;x+=60){g.moveTo(x,0);g.lineTo(x,220);}for(let y=0;y<=220;y+=44){g.moveTo(0,y);g.lineTo(600,y);}g.stroke();
+ g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
+ for(let x=0;x<=600;x+=2){
+  const u=x+ph;let y=110;
+  if(live&&!noEcu()){
+   if(ch==="dpkv"&&S.fault!=="dpkv")y=110-(u%600<40?0:Math.sin(u/6)*70);
+   if(ch==="maf")y=S.fault==="maf"?205:140+Math.sin(u/40)*12;
+   if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}
+  }else if(ch!=="dpkv")y=200;
+  x?g.lineTo(x,y):g.moveTo(x,y);
+ }
+ g.stroke();
+},60);
+})();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
