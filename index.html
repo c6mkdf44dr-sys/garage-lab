@@ -77,6 +77,12 @@ nav{bottom:calc(58px + env(safe-area-inset-bottom,0px));gap:5px}nav button{paddi
 .tab.on{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 #help,#camb{width:34px;height:34px;min-height:0;padding:0;font-size:16px}
 main>h1{max-width:60%;font-size:15px}#title{padding:0;font-size:inherit;min-height:0}#ver{font:normal 10px Arial;color:#cfd8e0;white-space:nowrap}
+#dybtn{position:fixed;z-index:6;left:12px;top:calc(120px + env(safe-area-inset-top,0px));width:auto}
+#okban{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:calc(30px + env(safe-area-inset-top,0px));padding:5px 14px;border-radius:14px;background:#14532d;color:#fff;font:bold 13px Arial;white-space:nowrap}
+#dyui{position:fixed;z-index:6;left:8px;right:8px;margin:auto;max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:52%;overflow:auto;padding:8px;border-radius:18px;background:rgba(16,19,23,.94)}
+#dyv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:10px;color:#93a1af}#dyv b{display:block;font-size:17px;color:#fff}
+#dyui canvas{width:100%;height:110px;margin-top:6px}#dyui input{width:100%}
+body.dy :is(#dock,nav,.tab,#help,#camb,#dybtn,#dash,#info){display:none!important}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
@@ -310,6 +316,8 @@ function draw(run){const c=$("dc").getContext("2d"),X=x=>30+(x-1500)/4500*540,Y=
  c.fillStyle="#8edbc7";c.fillText("мощность, л.с.",40,22);c.fillStyle="#f7f7f7";c.fillText("момент, Н·м",220,22);c.fillStyle="#777";c.fillText("- - исправный",390,22);}
 const peak=(d,fn)=>Math.round(Math.max(...d.map(fn)));
 let dyno=null;
+const tuneV={adv:0,afr:14,lim:6000};try{Object.assign(tuneV,JSON.parse(localStorage.getItem("garage-tune")))}catch(e){}
+const tk=(a,f)=>1-(a-2)**2*.0008-(f-12.8)**2*.012,tune=()=>tk(tuneV.adv,tuneV.afr)/tk(0,14);
 function endDyno(t){clearInterval(dyno);dyno=null;dynoRpm=0;gas=false;$("run").textContent="Замер на стенде";if(t)$("dres").textContent=t;}
 $("run").onclick=()=>{
  if(dyno){endDyno("Замер остановлен.");return;}
@@ -317,8 +325,8 @@ $("run").onclick=()=>{
  let x=1500;const run=[];$("run").textContent="Стоп";$("dres").textContent="Идёт замер…";
  dyno=setInterval(()=>{
   if(!S.eng){endDyno("Двигатель заглох, замер прерван.");return;}
-  dynoRpm=x;gas=true;run.push([x,torque(x)*factor(S.fault,x)]);draw(run);x+=30;
-  if(x>6000){lastRun=run;endDyno(`Мощность ${peak(run,hp)} л.с. (норма ${peak(REF,hp)}), момент ${peak(run,p=>p[1])} Н·м (норма ${peak(REF,p=>p[1])}).`);}},50);};
+  dynoRpm=x;gas=true;run.push([x,torque(x)*factor(S.fault,x)*tune()]);draw(run);x+=30;
+  if(x>tuneV.lim){lastRun=run;endDyno(`Мощность ${peak(run,hp)} л.с. (норма ${peak(REF,hp)}), момент ${peak(run,p=>p[1])} Н·м (норма ${peak(REF,p=>p[1])}).`);}},50);};
 $("freeze").onclick=()=>{
  if(snap){snap=snapRun=null;}else if(now){snap=now.slice();snapRun=lastRun;}else{$("trendname").textContent="Сначала включите зажигание.";return;}
  draw(lastRun);};
@@ -723,6 +731,70 @@ tg.onclick=()=>{simple=!simple;showReal();};$("camb").addEventListener("click",(
  try{const w=await pbr("concrete_wall_004",[5,2]);
   scene.children.forEach(o=>{const q=o.geometry&&o.geometry.parameters;if(q&&q.height===6&&(q.width===16||q.depth===16))apply(o,w)})}catch(e){console.warn(e)}
  R.shadowMap.needsUpdate=true;})();
+
+// диностенд: барабаны под передними колёсами, вентилятор, растяжки, стойка с экраном
+{const st=new THREE.Group();st.name="stand";st.position.z=-2.8;scene.add(st);
+const M=(c,m=.7,r=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.6});
+const steel=M(0x8d959c),frame=M(0x1d2228,.5,.55),yel=M(0xe0a81c,.3,.5),blue=M(0x168fc1,.4,.4),blk=M(0x0b0c0e,.1,.8);
+const put=(g,m,x,y,z,par=st)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+const box=(w,h,d,m,x,y,z,par)=>put(new THREE.BoxGeometry(w,h,d),m,x,y,z,par);
+const cyl=(r,h,m,x,y,z,par,n=28)=>put(new THREE.CylinderGeometry(r,r,h,n),m,x,y,z,par);
+const spin=[];
+for(const z of [-.72,.72]){
+ for(const x of [-1.51,-1.03]){const g=new THREE.Group();g.position.set(x,-.11,z);st.add(g);
+  cyl(.17,.56,steel,0,0,0,g).rotation.x=Math.PI/2;
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;box(.012,.012,.54,frame,Math.cos(a)*.17,Math.sin(a)*.17,0,g)}
+  for(const e of [-.31,.31]){cyl(.06,.06,blue,0,0,e,g).rotation.x=Math.PI/2;box(.14,.03,.02,yel,0,0,e*1.11,g)}
+  spin.push(g)}
+ for(const e of [-.37,.37])box(1.15,.05,.08,yel,-1.27,.025,z+e);
+}
+box(1.15,.04,.6,frame,-1.27,.02,0);
+for(let i=0;i<5;i++)box(.07,.006,.6,i%2?blk:yel,-1.55+i*.14,.043,0);
+for(const z of [-.55,.55]){const a=new THREE.Vector3(1.9,.35,z),b=new THREE.Vector3(2.7,.04,z*1.7),d=b.clone().sub(a);
+ const t=cyl(.018,d.length(),yel,0,0,0);t.position.copy(a).add(b).multiplyScalar(.5);t.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+ cyl(.09,.05,steel,b.x,.025,b.z)}
+const fan=new THREE.Group();fan.position.set(-3.2,.62,0);st.add(fan);
+put(new THREE.TorusGeometry(.52,.07,12,40),blue,0,0,0,fan).rotation.y=Math.PI/2;
+for(const r of [.18,.32,.45])put(new THREE.TorusGeometry(r,.008,6,40),steel,-.08,0,0,fan).rotation.y=Math.PI/2;
+const blades=new THREE.Group();fan.add(blades);
+for(let i=0;i<7;i++){const h=new THREE.Group();h.rotation.x=i*Math.PI*2/7;blades.add(h);box(.03,.4,.14,blk,0,.24,0,h).rotation.y=.5}
+cyl(.09,.16,steel,0,0,0,blades).rotation.z=Math.PI/2;
+for(const z of [-.4,.4]){box(.08,.6,.08,frame,0,-.35,z,fan);box(.6,.05,.1,frame,0,-.6,z,fan)}
+box(.5,.8,.4,frame,-2.4,.4,-1.7);box(.08,1.3,.08,steel,-2.4,.9,-1.7);
+const c=document.createElement("canvas");c.width=256;c.height=160;const x2=c.getContext("2d"),tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
+const mon=new THREE.Group();mon.position.set(-2.4,1.6,1.35);mon.rotation.y=-.6;st.add(mon);
+box(.78,.52,.06,blk,0,0,0,mon);put(new THREE.PlaneGeometry(.72,.45),new THREE.MeshBasicMaterial({map:tx}),0,0,.032,mon);
+let prev=performance.now(),shown=-1;
+(function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-prev)/1000)||0;prev=now;const n=dynoRpm||0;
+ for(const g of spin)g.rotation.z+=n/6000*38*dt;blades.rotation.x+=n?22*dt:0;
+ const v=Math.round(n/50)*50;if(v!==shown){shown=v;x2.fillStyle="#08141c";x2.fillRect(0,0,256,160);x2.fillStyle="#63cdf5";x2.font="bold 20px Arial";x2.fillText("GARAGE LAB DYNO",22,32);
+  x2.fillStyle="#fff";x2.font="bold 52px monospace";x2.fillText(v||"ГОТОВ",22,98);x2.font="18px Arial";x2.fillText(v?"об/мин":"",22,126);x2.fillStyle="#e0a81c";x2.fillRect(22,138,212*Math.min(1,v/6500),10);tx.needsUpdate=true}
+ if(n)R.shadowMap.needsUpdate=true;st.visible=!cab.visible})(prev);}
+
+// режим диностенда
+{const el=(t,h,par=document.body)=>{const e=document.createElement(t);e.innerHTML=h;par.append(e);return e};
+const btn=el("button","Диностенд");btn.id="dybtn";
+const ban=el("div","✓ Машина исправна");ban.id="okban";ban.hidden=true;
+const ui=el("div",'<div id="dyv"></div>');ui.id="dyui";ui.hidden=true;
+const cv2=$("dc"),res=$("dres"),run=$("run");$("dyno").hidden=true;ui.append(cv2,res);
+const set2=el("div","",ui);set2.hidden=true;
+for(const [k,n,a,b,d] of [["adv","Угол опережения зажигания, °",-6,6,1],["afr","Смесь воздух/топливо",11.5,15,.1],["lim","Отсечка замера, об/мин",5010,6000,30]]){
+ const l=el("label",n+': <b></b><input type="range">',set2),i=l.querySelector("input"),o=l.querySelector("b");Object.assign(i,{min:a,max:b,step:d});i.value=tuneV[k];o.textContent=i.value;
+ i.oninput=()=>{tuneV[k]=+i.value;o.textContent=i.value;try{localStorage.setItem("garage-tune",JSON.stringify(tuneV))}catch(e){}}}
+const cfg=el("button","Настройка ЭБУ",ui);cfg.onclick=()=>set2.hidden=!set2.hidden;
+const go=el("button","Замер на стенде",ui);go.className="go";let wait=null;
+go.onclick=()=>{if(S.eng){run.click();return}if(wait)return;if(!S.ign)$("ign").click();$("eng").click();res.textContent="Завожу двигатель…";let n=0;
+ wait=setInterval(()=>{if(S.eng){clearInterval(wait);wait=null;run.click()}else if(++n>30){clearInterval(wait);wait=null;res.textContent="Двигатель не заводится. Сначала почините машину."}},200)};
+const out=el("button","Съехать со стенда",ui);
+let on=false,best=0;
+const mode=v=>{on=v;ui.hidden=!v;document.body.classList.toggle("dy",v);if(!v){clearInterval(wait);wait=null;if(dyno)endDyno("Замер остановлен.")}};
+btn.onclick=()=>{if(cab.visible)$("camb").click();mode(true)};out.onclick=()=>mode(false);
+(function move(){requestAnimationFrame(move);const t=on?-2.8:0;car.position.z+=(t-car.position.z)*.06;if(Math.abs(t-car.position.z)<.002)car.position.z=t;else R.shadowMap.needsUpdate=true;
+ scene.position.z=-car.position.z;for(const k in realCars)if(realCars[k])realCars[k].position.z=car.position.z})();
+setInterval(()=>{ban.hidden=!(!S.fault&&/^(В игре исправлено|Отлично)/.test($("rep").textContent));
+ go.textContent=dyno?"Стоп":"Замер на стенде";if(!on)return;
+ const r=S.eng?Math.round(rpm):0,m=r?torque(Math.max(1500,r))*factor(S.fault,r)*tune():0,h=m*r/7023.5;if(dyno)best=Math.max(best,h);
+ $("dyv").innerHTML=[["Обороты",r],["Мощность, л.с.",h.toFixed(0)],["Момент, Н·м",m.toFixed(0)],["Температура, °C",Math.round(temp)],["Макс. мощность",best.toFixed(0)],["Смесь",tuneV.afr]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("")},200);}
 
 })();
 </script></body></html>
