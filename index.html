@@ -120,7 +120,7 @@ function idle(){
  hum.lo.g.gain.setTargetAtTime(v*Math.cos(m*Math.PI/2),t,.08);
  hum.hi.g.gain.setTargetAtTime(v*Math.sin(m*Math.PI/2),t,.08);}catch(e){}}
 setInterval(idle,110);
-let rpm=0,gas=false;
+let rpm=0,gas=false,dip=0,color="#667788";
 const gb=$("gas");
 gb.onpointerdown=e=>{gb.setPointerCapture(e.pointerId);gas=true;if(!S.eng)status("Газ работает после запуска двигателя");};
 gb.onpointerup=gb.onpointercancel=gb.onlostpointercapture=()=>gas=false;
@@ -128,12 +128,17 @@ gb.onkeydown=e=>{if(e.key===" "||e.key==="Enter")gas=true;};gb.onkeyup=gb.onblur
 gb.oncontextmenu=e=>e.preventDefault();
 const tg=$("tacho").getContext("2d"),ang=v=>Math.PI*(.75+1.5*v/8000);
 setInterval(()=>{
- const f=S.fault,rough=["coil","plug","ground"].includes(f);
+ const f=S.fault,rough=["coil","plug","ground","maf","ox"].includes(f);
  let t=0;
  if(S.eng){t=gas?({coil:3500,plug:4000,maf:3000,ground:4500}[f]||6000):850;
   if(f==="maf")t+=Math.sin(Date.now()/350)*(gas?500:300)+Math.random()*100;
   else if(rough)t+=(Math.random()-.6)*350;}
  else if(Date.now()<crank&&S.ign&&!noCrank())t=220;
+ if(!S.eng||!rough)dip=0;
+ else if(Date.now()-startAt>3000){
+  if(!dip&&Math.random()<.012)dip=16;
+  if(dip){t*=.55;dip--;
+   if(!dip&&!gas&&Date.now()-startAt>8000&&Math.random()<.15){S.eng=false;t=0;stopShot();status("Двигатель заглох");idle();}}}
  rpm+=(t-rpm)*(t>rpm?.12:.08);if(rpm<5)rpm=0;
  const c=tg;c.clearRect(0,0,208,208);c.fillStyle="rgba(10,14,18,.8)";c.beginPath();c.arc(104,104,102,0,7);c.fill();
  c.lineWidth=10;c.strokeStyle="#c62828";c.beginPath();c.arc(104,104,88,ang(6000),ang(8000));c.stroke();
@@ -212,7 +217,10 @@ setInterval(()=>{
   ["Расход воздуха","холостые 8–12",(run?Math.max(0,(f==="maf"?3+n()*4:9.5+n())*rpm/850):0).toFixed(1)+" кг/ч"],
   ["Угол опережения","холостые 8–15",run?Math.round(11+load*22+n()*(f==="ground"?14:miss?6:2))+"°":"0°"],
   ["Время впрыска","холостые 2–3,5",(run?(f==="maf"?4.8+n()*1.5:2.6+load+(miss?.6:0)+n()*.2):0).toFixed(1)+" мс"],
-  ["Датчик кислорода","прогретый: скачет 0,1–0,9",o2.toFixed(2)+" В"]];
+  ["Датчик кислорода","прогретый: скачет 0,1–0,9",o2.toFixed(2)+" В"],
+  ["Состав смеси","норма 14,4–15,0",run?(f==="maf"?17.2+n()*1.6:miss?16.1+n()*1.4:14.7+n()*.4).toFixed(1):"—"],
+  ["Давление топлива","норма около 3 бар",f==="pump"?"0,0 бар":"3,0 бар"],
+  ["Давление во впуске","холостые 30–40",Math.round(run?33+load*60+(["coil","plug","ground","maf","ox"].includes(f)?8+n()*10:n()*2):100)+" кПа"]];
  box.innerHTML=rows.map(r=>`<div><span>${r[0]}<small>${r[1]}</small></span><b>${r[2]}</b></div>`).join("");
 },300);
 const g=$("osc").getContext("2d");let ph=0;
@@ -223,6 +231,13 @@ setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank(
   if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}}
   x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();},60);
 status();
+const KEY="garage-lab-2110";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({fault:S.fault,pool,tried,color,rep:$("rep").textContent,game:$("game").textContent,after:!$("after").hidden}));}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){
+ pool=(d.pool||[]).filter(k=>F[k]);tried=(d.tried||[]).filter(k=>F[k]);set(F[d.fault]?d.fault:"");
+ if(d.color!==undefined)color=d.color;
+ if(d.rep)$("rep").textContent=d.rep;if(d.game)$("game").textContent=d.game;$("after").hidden=!d.after;}}catch(e){}
+document.addEventListener("click",save);document.addEventListener("change",save);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -378,6 +393,7 @@ function show(m){
  }});
 }
 function setColor(c){
+ color=c;
  for(const [x,was] of paint){x.map=c?null:was.map;if(c)x.color.set(c);else x.color.copy(was.color);x.needsUpdate=true;}
 }
 for(const c of [null,"#667788","#e8eaec","#111214","#b51d27","#1f4fa8","#1f7a4a","#f2b705"]){
@@ -438,12 +454,14 @@ R.setAnimationLoop(()=>{
  if(cv.width!==Math.floor(w*R.getPixelRatio())||cv.height!==Math.floor(h*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;
   cam.fov=Math.max(30,2*Math.atan(.3/cam.aspect)*180/Math.PI);cam.updateProjectionMatrix();}
  for(const q of Object.values(parts)){q.t+=((q.open?1:0)-q.t)*.12;q.p.rotation[q.axis]=q.max*q.t;}
+ const k=S.eng&&["coil","plug","ground","maf","ox"].includes(S.fault)?(dip?.014:.005):0;
+ car.position.y=(Math.random()-.5)*k;car.rotation.x=(Math.random()-.5)*k;
  R.render(scene,cam);
 });
 let failed=false;
 man.onLoad=()=>{if(!failed)$("load").style.display="none";};
 $("msg").textContent="Загрузка машины…";
-new FBXLoader(man).load("CarModel.fbx",m=>{show(m);setColor("#667788");},
+new FBXLoader(man).load("CarModel.fbx",m=>{show(m);setColor(color);},
  x=>{$("msg").textContent="Загрузка машины… "+(x.total?Math.round(x.loaded/x.total*100)+"%":Math.round(x.loaded/1048576)+" МБ");},
  e=>{failed=true;console.warn(e);$("msg").textContent="Не удалось загрузить модель.";});
 })();
