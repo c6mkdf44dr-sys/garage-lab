@@ -109,7 +109,7 @@ function login(reg){const w=win();w.style.cssText="max-width:360px;margin:auto";
    if(reg){if(name==="developer"||Object.hasOwn(users,name)){m.textContent="Такой логин уже занят.";return}
     if(!Object.keys(users).length)for(const k of ["garage-car","garage-temp","garage-lab-2110","garage-tune"]){const v=G(k);if(v!==null)W(name+":"+k,v)}
     users[name]=h;W("gl-users",JSON.stringify(users))}
-   else if(h!==(name==="developer"?"c9f97a25be30aabfab5ffc45951828179883871e282963e334b437c359271424":users[name])){m.textContent="Неверный логин или пароль.";return}
+   else if(h!==(name==="developer"?"990b6238789c94d8582fef710db3a8bb008142ca19328325c3fbe33c629e42ee":users[name])){m.textContent="Неверный логин или пароль.";return}
    W("gl-user",name);if(G("gl-user")!==name){m.textContent="Браузер не даёт сохранить профиль. Выйдите из частного режима.";return}
    location.reload()}catch(e){m.textContent="Не удалось войти. Откройте сайт по https и обновите страницу."}}}
 function dev(){const w=win();el("h1","Настройки разработчика",w);el("p","0 у скорости и разгона означает заводское значение.",w);
