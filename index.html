@@ -242,10 +242,11 @@ function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.fil
  $("trendname").textContent=name+" за 30 с: от "+lo.toFixed(1)+" до "+hi.toFixed(1);}
 setInterval(()=>{
  const f=S.fault,hot=f==="fan"||f==="therm",t=Date.now(),n=()=>Math.random()-.5;
- fanOn=S.ign&&f!=="fan"&&(temp>101||fanOn&&temp>95);
- temp+=((S.eng?(f==="therm"?118:fanOn?86:f==="fan"?118:110):20)-temp)*(S.eng?.012:fanOn?.004:.001);
+ fanOn=S.ign&&f!=="fan"&&(temp>101||fanOn&&temp>87);
+ if(S.eng&&(!fanOn||f==="therm"))temp=Math.min(118,temp+.06);
+ else temp+=((S.eng?86:20)-temp)*(S.eng?.012:fanOn?.004:.001);
  $("tst").textContent=S.ign?"Мотор "+Math.round(temp)+" °C"+(fanOn?" · вентилятор включён":""):"";
- $("tst").className=temp>104?"bad":"ok";
+ $("tst").style.color=`hsl(${Math.round(120*(1-Math.max(0,Math.min(1,(temp-85)/16))))},85%,55%)`;
  const on=S.ign&&!noEcu();
  $("link").textContent=!S.ign?"зажигание выкл":on?"● связь есть":"○ нет связи";
  $("mil").classList.toggle("on",on&&(!S.eng||["dpkv","maf","coil","plug","ox","alt"].includes(f)));
@@ -656,8 +657,7 @@ function gauges(){gx.fillStyle="#0a0e12";gx.fillRect(0,0,512,256);
  gt.needsUpdate=true;}
 // в 2110 сидим внутри самой модели, у остальных пока упрощённый салон
 const real=()=>carId==="2110"&&!!saved;
-gc.id="dash";gc.hidden=true;document.body.append(gc);
-function view(){car.visible=!inCab||real();cab.visible=inCab&&!real();gc.hidden=!(inCab&&real());}
+function view(){car.visible=!inCab||real();cab.visible=inCab&&!real();}
 $("camb").onclick=()=>{inCab=!inCab;if(inCab){y0=yaw;p0=pitch;}else{yaw=y0;pitch=p0;}
  $("info").hidden=true;cv.width=0;view();orbit();};
 let failed=false;
