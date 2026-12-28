@@ -52,30 +52,34 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 #ecu canvas{height:90px;margin-top:8px;background:#161616;border:1px solid #ffffff1c}#trendname{font-size:11px;margin-top:4px}
 #live em{display:block;font:normal 11px Arial;color:#ff9a20}
 #dyno canvas{height:190px;background:#161616;border:1px solid #ffffff1c;margin-top:8px}
+[hidden]{display:none!important}
+#help{position:fixed;z-index:6;top:calc(118px + env(safe-area-inset-top,0px));right:38px;width:44px;height:44px;margin:0;border-radius:50%;font:bold 22px Arial;text-align:center}
+#man{position:fixed;inset:0;z-index:8;overflow:auto;background:#101419;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 30px}
+#man details{border-bottom:1px solid #303b46;padding:10px 0}#man summary{font-weight:bold;cursor:pointer}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
 <div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1>GARAGE LAB · ВАЗ-2110 16V</h1>
-<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><p id="st"></p>
+<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><p id="st"></p><button id="help" aria-label="Мануал по ремонту">?</button>
 <div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
-<nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Двери и цвет</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
+<nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Цвет кузова</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
 <div class="tab"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
 <button id="make" class="go">Сломать так же</button><p id="game">Это тренажёр: он подбирает возможную причину, а настоящую покажет только проверка на машине.</p></section>
 <section><button id="random">Случайная поломка</button><select id="fault"></select></section></div>
-<div class="tab"><section><div class="row"><button id="hood" data-part="hood">Капот</button><button data-part="trunk">Багажник</button><button id="all">Всё</button></div>
-<div class="row"><button data-part="door L front">Перед. левая</button><button data-part="door R front">Перед. правая</button></div>
-<div class="row"><button data-part="door L back">Задняя левая</button><button data-part="door R back">Задняя правая</button></div>
-<div class="row" id="colors"></div></section></div>
+<div class="tab"><section><p>Двери, капот и багажник открываются касанием по самой детали.</p><div class="row" id="colors"></div></section></div>
 <div class="tab"><section id="ecu"><div class="ecu-head"><h2>ЭБУ · Январь</h2><span id="link"></span><span id="mil">CHECK</span></div><div id="live"></div><canvas id="trend" width="600" height="160" role="img" aria-label="График параметра"></canvas><p id="trendname"></p><button id="freeze">Стоп-кадр</button></section>
+<section><h2>Электрооборудование</h2><select id="cons"></select><button id="c-on" class="go">Включить</button>
+<div class="row"><button data-el="f">Предохранитель</button><button data-el="r">Реле</button></div><div class="row"><button data-el="l">Разъём узла</button><button data-el="s">Выключатель</button></div><p id="el"></p>
+<div class="row"><button data-rep="f">Замена предохранителя</button><button data-rep="r">Замена реле</button></div><div class="row"><button data-rep="l">Замена узла</button><button data-rep="w">Ремонт провода</button></div><button data-rep="s">Замена выключателя</button></section>
 <section id="dyno"><h2>Диностенд</h2><canvas id="dc" width="600" height="380" role="img" aria-label="График мощности и момента"></canvas><p id="dres">Заведите двигатель и запустите замер.</p><button id="run" class="go">Замер на стенде</button></section>
 <section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
 <p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select><button id="meas" class="go">Измерить</button><p id="note"></p></section>
 <section><h2>Осмотр</h2><div class="row"><button data-chk="fuel">Давление топлива</button><button data-chk="spark">Искра</button></div><div class="row"><button data-chk="plug">Свечи</button><button data-chk="cool">Охлаждение</button></div><p id="chk"></p></section>
 <section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line"></p></section>
 <section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Модуль зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c"></canvas></section></div>
-<div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
+<div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><button id="minus">Снять минус АКБ</button><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
 <div class="row" id="after" hidden><button id="yes" class="go">В жизни помогло</button><button id="no">Не помогло</button></div></section></div>
-</main>
+</main><div id="man" hidden><button id="man-x">Закрыть мануал</button><div id="man-b"></div></div>
 <script>
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
 // код, название, что чинить, как проверить в жизни
@@ -171,7 +175,7 @@ $("eng").onclick=()=>{
  const ok=!noStart();play(ok);if(ok)startAt=Date.now();
  if(noStart()){status("Стартер крутит, не заводится");return;}
  S.eng=true;status({maf:"Обороты плавают",coil:"Двигатель троит",plug:"Двигатель троит",ground:"Работает неровно",fan:"Температура растёт",therm:"Температура растёт"}[S.fault]);};
-function set(f){if(typeof hist!=="undefined")try{hist.length=0}catch(e){}S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
+function set(f){if(typeof seen!=="undefined")try{seen.clear();$("el").textContent=""}catch(e){}if(typeof hist!=="undefined")try{hist.length=0}catch(e){}S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
 function tab(n){all("nav button").forEach((b,i)=>b.classList.toggle("on",i===n));all(".tab").forEach((d,i)=>d.classList.toggle("on",i===n));}
 all(".tab").forEach(d=>{const x=document.createElement("button");x.className="close";x.textContent="Закрыть";x.onclick=()=>tab(-1);d.prepend(x);});
 all("nav button").forEach(b=>b.onclick=()=>tab(+b.dataset.t));
@@ -186,9 +190,11 @@ $("make").onclick=()=>{
 $("random").onclick=()=>{start(Object.keys(F));$("game").textContent="Поломка загадана.";};
 for(const [v,n] of [["","Выбрать поломку вручную"],...Object.entries(F).map(([k,a])=>[k,a[0]])])$("fault").add(new Option(n,v));
 $("fault").onchange=e=>{snap=snapRun=lastRun=null;draw();pool=[];tried=[];set(e.target.value);};
-for(const k in F){const b=document.createElement("button");b.textContent=F[k][1];b.onclick=()=>{
+for(const k in F){if(k.startsWith("el:"))continue;const b=document.createElement("button");b.textContent=F[k][1];b.onclick=()=>{
  if(S.ign){$("rep").textContent="Сначала выключите зажигание.";return;}
- if(k!==S.fault){$("rep").textContent="Это не помогло.";return;}
+ if(!seen.has("diag")){$("rep").textContent="Сначала найдите причину проверками. Порядок есть в мануале «?».";return;}
+ if(NEED.includes(k)&&!minus){$("rep").textContent="Сначала снимите минус АКБ.";return;}
+ if(k!==S.fault){$("rep").textContent="Это не помогло. Лишних замен: "+(++waste);return;}
  set("");$("rep").textContent="В игре исправлено: "+F[k][0]+".\nПроверьте на машине: "+F[k][2];$("after").hidden=!pool.length;};$("fixes").append(b);}
 $("yes").onclick=()=>{pool=[];$("after").hidden=true;$("rep").textContent="Отлично, причина найдена.";};
 $("no").onclick=()=>{const l=pool.filter(k=>!tried.includes(k));if(!l.length){$("rep").textContent="Варианты в игре закончились. Покажите машину мастеру.";$("after").hidden=true;return;}
@@ -287,6 +293,39 @@ $("run").onclick=()=>{
 $("freeze").onclick=()=>{
  if(snap){snap=snapRun=null;}else if(now){snap=now.slice();snapRun=lastRun;}else{$("trendname").textContent="Сначала включите зажигание.";return;}
  draw(lastRun);};
+// электрика: [название, есть реле, узел, слова жалобы]
+const EL={low:["Ближний свет",1,"лампу",/ближн|фар/],high:["Дальний свет",1,"лампу",/дальн/],stop:["Стоп-сигналы",0,"лампу",/стоп.?сигн|стопы/],turn:["Поворотники",1,"лампу",/поворот|аварийк/],side:["Габариты",0,"лампу",/габарит|подсветк/],heat:["Печка",0,"мотор отопителя",/печк|отопител/],wipe:["Дворники",1,"моторедуктор",/дворник|очистител/],wash:["Омыватель",0,"насос омывателя",/омыват|брызг/],horn:["Звуковой сигнал",1,"сигнал",/клаксон|гудок|бибик|звуков/],rear:["Обогрев заднего стекла",1,"нить обогрева",/обогрев/],win:["Стеклоподъёмник",0,"моторчик",/подъемник/],cig:["Прикуриватель",0,"прикуриватель",/прикуриват/]};
+const WHY={f:"сгорел предохранитель",r:"неисправно реле",l:"неисправен узел",w:"обрыв провода или нет массы",s:"неисправен выключатель"};
+for(const [id,e] of Object.entries(EL)){const keys=[];
+ for(const c of ["f",e[1]?"r":"",id==="stop"?"s":"","l","w"].filter(Boolean)){const k=`el:${id}:${c}`;keys.push(k);F[k]=[e[0]+": "+WHY[c],"","Проверьте на машине по мануалу: предохранитель, реле, разъём, провод и массу."];$("fault").add(new Option(F[k][0],k));}
+ CASES.unshift([e[3],keys]);$("cons").add(new Option(e[0],id));}
+let minus=false,waste=0;const seen=new Set();
+const cause=()=>{const[t,id,c]=S.fault.split(":");return t==="el"&&id===$("cons").value?c:"";};
+const say=t=>$("el").textContent=t;
+$("cons").onchange=()=>{seen.clear();say("");};
+$("c-on").onclick=()=>say(!S.ign?"Включите зажигание.":EL[$("cons").value][0]+(cause()?": не работает.":": работает."));
+all("[data-el]").forEach(b=>b.onclick=()=>{const k=b.dataset.el,c=cause(),e=EL[$("cons").value];
+ if(k!=="f"&&!S.ign){say("Включите зажигание.");return;}
+ seen.add(k);
+ say(k==="f"?(c==="f"?"Предохранитель перегорел.":"Предохранитель цел."):k==="r"?(!e[1]?"В этой цепи реле нет.":c==="r"?"Реле не щёлкает, на выходе 0 В.":"Реле щёлкает, выход исправен."):k==="s"?(c==="s"?"Выключатель не замыкает цепь.":"Выключатель исправен."):!c||c==="l"?"На разъёме 12,6 В и есть масса.":"На разъёме нет 12 В между питанием и массой.");});
+all("[data-rep]").forEach(b=>b.onclick=()=>{const k=b.dataset.rep,c=cause();
+ if(S.ign){say("Сначала выключите зажигание.");return;}
+ if("lws".includes(k)&&!minus){say("Сначала снимите минус АКБ (вкладка «Ремонт»).");return;}
+ if(!seen.has(k==="w"?"l":k)){say("Сначала проверьте эту часть цепи, порядок есть в мануале.");return;}
+ if(k!==c){say("Не помогло. Лишних замен: "+(++waste));return;}
+ set("");say("Исправлено. Включите зажигание и проверьте."+(minus?" Не забудьте поставить минус.":""));});
+$("minus").onclick=()=>{if(S.ign){$("rep").textContent="Сначала выключите зажигание.";return;}minus=!minus;$("minus").textContent=minus?"Поставить минус АКБ":"Снять минус АКБ";};
+const ignOld=$("ign").onclick;$("ign").onclick=()=>{if(minus){status("Минус АКБ снят");return;}ignOld();};
+for(const id of ["meas","scan"]){const old=$(id).onclick;$(id).onclick=()=>{seen.add("diag");old();};}
+all("[data-chk]").forEach(b=>{const old=b.onclick;b.onclick=()=>{seen.add("diag");old();};});
+// мануал
+const HOW={batt:"Стартер щёлкает. Мультиметр: АКБ плюс и минус, ниже 12 В.",term:"Щелчки. Мультиметр при пуске: провод на клемме плюс проседает.",starter:"Щелчки или тишина, а клемма 50 получает напряжение.",fuse:"Нет связи со сканером. Мультиметр: на выходе предохранителя 0 В.",wire:"Нет связи со сканером. Ω: выход предохранителя и ЭБУ, OL.",ground:"Неровная работа. Мультиметр: масса двигателя и минус, заметное напряжение.",ox:"Низкое напряжение на ЭБУ, код P0562.",dpkv:"Крутит без искры, код P0335. Ω между A и B: OL.",maf:"Обороты плавают, код P0102, низкий сигнал ДМРВ.",pump:"Крутит, не заводится. Давление топлива 0.",coil:"Троит, P0300. «Искра»: нет на двух цилиндрах.",plug:"Троит, P0300. «Свечи»: нагар и зазор.",alt:"Напряжение на работающем моторе около 12 В.",fan:"Растёт температура. «Охлаждение»: вентилятор стоит.",therm:"Растёт температура, нижний патрубок холодный."};
+const NEED=["starter","wire","alt","coil"];
+const art=(t,l)=>`<details><summary>${t}</summary>${l.map(x=>`<p>${x}</p>`).join("")}</details>`;
+$("man-b").innerHTML="<h2>Мануал</h2><p>Учебный. На настоящей машине сверяйтесь с руководством по ремонту. Запах гари, дым, оплавленные провода: отключите АКБ, если это безопасно, и обратитесь в сервис.</p><h2>Двигатель и пуск</h2>"
+ +Object.keys(HOW).map(k=>art(F[k][0],["Диагностика: "+HOW[k],`Ремонт: выключите зажигание${NEED.includes(k)?", снимите минус АКБ":""}, нажмите «${F[k][1]}».`,"В жизни: "+F[k][2]])).join("")
+ +"<h2>Электрооборудование</h2>"+Object.values(EL).map(e=>art(e[0],["1. «Проверки» → «Электрооборудование», включите зажигание и сам прибор.","2. Предохранитель. Сгорел: замените тем же номиналом. Сгорает снова: ищите замыкание.",e[1]?"3. Реле: должно щёлкать и давать 12 В на выходе.":"3. Реле в этой цепи нет.",e[0]==="Стоп-сигналы"?"4. Выключатель под педалью тормоза должен замыкать цепь.":"4. Проверьте разъём узла.",`5. На разъёме есть 12 В и масса: замените ${e[2]}. Нет, а предохранитель и реле целы: восстановите провод или массу.`,"Перед заменой узла, выключателя или провода выключите зажигание и снимите минус АКБ."])).join("");
+$("help").onclick=()=>$("man").hidden=false;$("man-x").onclick=()=>$("man").hidden=true;
 status();
 const KEY="garage-lab-2110";
 function save(){try{localStorage.setItem(KEY,JSON.stringify({fault:S.fault,pool,tried,color,snap,snapRun,rep:$("rep").textContent,game:$("game").textContent,after:!$("after").hidden}));}catch(e){}}
@@ -460,8 +499,6 @@ for(const c of [null,"#667788","#e8eaec","#111214","#b51d27","#1f4fa8","#1f7a4a"
  x.textContent=c?"":"Зав.";x.setAttribute("aria-label",c?"Цвет "+c:"Заводской цвет");
  x.onclick=()=>setColor(c);$("colors").append(x);
 }
-document.querySelectorAll("[data-part]").forEach(x=>x.addEventListener("click",()=>{const q=parts[x.dataset.part];if(q)q.open=!q.open;}));
-$("all").onclick=()=>{const l=Object.values(parts),o=!l.some(q=>q.open);l.forEach(q=>q.open=o);};
 for(const o of scene.children)if(o.isMesh&&o.position.y>0){o.receiveShadow=true;o.castShadow=o.position.y<3&&Math.abs(o.position.z)<4.4&&o.position.x<5.3;}
 // свет ламп над машиной
 for(const [x,c] of [[-2.5,0xfff1dc],[2.5,0xd6ecff]]){const l=new THREE.SpotLight(c,30,12,.7,.7);l.position.set(x,4.5,1);scene.add(l,l.target);}
@@ -485,6 +522,7 @@ function pickPart(e){
  const r=cv.getBoundingClientRect();
  ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
  const hit=ray.intersectObject(car,true).find(h=>h.object!==shadow);
+ for(let n=hit&&hit.object;n;n=n.parent){const q=Object.values(parts).find(q=>q.p===n);if(q){q.open=!q.open;$("info").hidden=true;return;}}
  let o=hit&&hit.object,k="";
  while(o&&!k){k=o.userData.k||(o.name==="engine"?"engine":/KAMA_E224/i.test(o.name)?"wheel":"");o=o.parent;}
  $("info").hidden=!INFO[k];if(!INFO[k])return;
