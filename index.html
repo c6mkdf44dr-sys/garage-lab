@@ -83,10 +83,46 @@ main>h1{max-width:60%;font-size:15px}#title{padding:0;font-size:inherit;min-heig
 #dyv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:10px;color:#93a1af}#dyv b{display:block;font-size:17px;color:#fff}
 #dyui canvas{width:100%;height:110px;margin-top:6px}#dyui input{width:100%}
 body.dy :is(#dock,nav,.tab,#help,#camb,#dybtn,#dash,#info){display:none!important}
-</style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
+</style></head><body><script>
+// профили (хранятся только в этом браузере) и настройки разработчика
+(()=>{const ls=localStorage,P=Storage.prototype,get=P.getItem,put=P.setItem,del=P.removeItem;
+const G=k=>{try{return get.call(ls,k)}catch(e){return null}},W=(k,v)=>{try{put.call(ls,k,v)}catch(e){}};
+let user=G("gl-user")||"";
+const key=(t,k)=>t===ls&&String(k).startsWith("garage-")?(user||"guest")+":"+k:k;
+P.getItem=function(k){return get.call(this,key(this,k))};P.setItem=function(k,v){put.call(this,key(this,k),v)};P.removeItem=function(k){del.call(this,key(this,k))};
+const DEF={warm:90,fanOn:101,fanOff:87,light:1.05,v2110:180,a2110:12,p2110:100,v2107:0,a2107:0,p2107:100,vpriora:0,apriora:0,ppriora:100};
+let cfg={};try{cfg=JSON.parse(G("gl-config"))||{}}catch(e){}
+window.CFG=Object.assign({},DEF,cfg);
+const el=(t,h,par)=>{const e=document.createElement(t);e.innerHTML=h;par.append(e);return e};
+const win=()=>{const w=el("div","",document.body);w.style.cssText="position:fixed;inset:0;z-index:20;overflow:auto;background:#101419;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 30px";return el("div","",w)};
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function login(){const w=win();el("h1","GARAGE LAB — вход",w);
+ const n=el("input","",w),pw=el("input","",w);n.placeholder="Логин";pw.placeholder="Пароль";pw.type="password";
+ for(const i of [n,pw])i.style.cssText="width:100%;font-size:16px;padding:10px;margin-top:8px";
+ const a=el("button","Войти",w),r=el("button","Создать профиль",w),m=el("p","",w);
+ const go=async reg=>{const name=n.value.trim().toLowerCase();if(!/^[a-zа-яё0-9_]{3,20}$/.test(name)||pw.value.length<4){m.textContent="Логин: 3–20 букв или цифр. Пароль: минимум 4 символа.";return}
+  const users=JSON.parse(G("gl-users")||"{}"),h=await hash(name+":"+pw.value);
+  if(reg){if(name==="developer"||Object.hasOwn(users,name)){m.textContent="Такой логин уже занят.";return}
+   if(!Object.keys(users).length)for(const k of ["garage-car","garage-temp","garage-lab-2110","garage-tune"]){const v=G(k);if(v!==null)W(name+":"+k,v)}
+   users[name]=h;W("gl-users",JSON.stringify(users))}
+  else if(h!==(name==="developer"?"c9f97a25be30aabfab5ffc45951828179883871e282963e334b437c359271424":users[name])){m.textContent="Неверный логин или пароль.";return}
+  W("gl-user",name);location.reload()};
+ a.onclick=()=>go(false);r.onclick=()=>go(true)}
+function dev(){const w=win();el("h1","Настройки разработчика",w);el("p","0 у скорости и разгона означает заводское значение.",w);
+ const L={warm:"Время прогрева, секунд",fanOn:"Вентилятор включается при, °C",fanOff:"Вентилятор выключается при, °C",light:"Яркость сцены"};
+ for(const [c,n] of [["2110","ВАЗ-2110"],["2107","ВАЗ-2107"],["priora","Приора"]]){L["v"+c]=n+": максимальная скорость, км/ч";L["a"+c]=n+": разгон 0–100, секунд";L["p"+c]=n+": крутящий момент, % от заводского"}
+ const f={};for(const k in DEF){el("p",L[k],w);const i=f[k]=el("input","",w);i.type="number";i.step="any";i.value=CFG[k];i.style.cssText="width:100%;font-size:16px;padding:8px"}
+ el("button","Сохранить и применить",w).onclick=()=>{const o={};for(const k in f){const v=parseFloat(f[k].value);o[k]=v>0||(v===0&&/^[va]/.test(k))?v:DEF[k]}if(o.fanOff>=o.fanOn){o.fanOn=DEF.fanOn;o.fanOff=DEF.fanOff}W("gl-config",JSON.stringify(o));location.reload()};
+ el("button","Вернуть заводские",w).onclick=()=>{W("gl-config","{}");location.reload()};
+ el("button","Закрыть",w).onclick=()=>w.parentNode.remove()}
+addEventListener("DOMContentLoaded",()=>{if(!user)return login();
+ const b=(t,top,fn)=>{const x=el("button","",document.body);x.textContent=t;x.style.cssText="position:fixed;z-index:6;left:12px;width:auto;top:calc("+top+"px + env(safe-area-inset-top,0px))";x.onclick=fn};
+ b("Выйти: "+user,156,()=>{W("gl-user","");location.reload()});if(user==="developer")b("Настройки",192,dev)})})();
+</script>
+<div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
-<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1><button id="title">GARAGE LAB ▾ <span id="ver">версия: 0.0.3</span><small id="carname"></small></button></h1>
+<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1><button id="title">GARAGE LAB ▾ <span id="ver">версия: 0.0.5</span><small id="carname"></small></button></h1>
 <div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><div id="statbox"><p id="st"></p><div id="elst"></div><div id="tst"></div></div><div id="fps"></div><button id="camb" aria-label="Вид из салона">📷</button><button id="help" aria-label="Мануал по ремонту">?</button>
 <div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
 <nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Цвет кузова</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
@@ -259,9 +295,9 @@ function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.fil
  $("trendname").textContent=name+" за 30 с: от "+lo.toFixed(1)+" до "+hi.toFixed(1);}
 setInterval(()=>{
  const f=S.fault,hot=f==="fan"||f==="therm",t=Date.now(),n=()=>Math.random()-.5;
- fanOn=S.ign&&f!=="fan"&&(temp>101||fanOn&&temp>87);
+ fanOn=S.ign&&f!=="fan"&&(temp>CFG.fanOn||fanOn&&temp>CFG.fanOff);
  const dt=Math.min(1,(t-lastT)/1000);lastT=t;
- if(S.eng&&(!fanOn||f==="therm"))temp=Math.min(118,temp+(temp<95?dt*75/90:.06));
+ if(S.eng&&(!fanOn||f==="therm"))temp=Math.min(118,temp+(temp<95?dt*75/CFG.warm:.06));
  else temp+=((S.eng?86:20)-temp)*(S.eng?.012:fanOn?.004:.001);
  $("tst").textContent=S.ign?"Мотор "+Math.round(temp)+" °C"+(fanOn?" · вентилятор включён":""):"";
  $("tst").style.color=`hsl(${Math.round(120*(1-Math.max(0,Math.min(1,(temp-85)/16))))},85%,55%)`;
@@ -316,8 +352,10 @@ function draw(run){const c=$("dc").getContext("2d"),X=x=>30+(x-1500)/4500*540,Y=
  c.fillStyle="#8edbc7";c.fillText("мощность, л.с.",40,22);c.fillStyle="#f7f7f7";c.fillText("момент, Н·м",220,22);c.fillStyle="#777";c.fillText("- - исправный",390,22);}
 const peak=(d,fn)=>Math.round(Math.max(...d.map(fn)));
 let dyno=null;
-const tuneV={adv:0,afr:14,lim:6000};try{Object.assign(tuneV,JSON.parse(localStorage.getItem("garage-tune")))}catch(e){}
-const tk=(a,f)=>1-(a-2)**2*.0008-(f-12.8)**2*.012,tune=()=>tk(tuneV.adv,tuneV.afr)/tk(0,14);
+const RPMS=[800,1500,2500,3500,4500,6000],LOADS=[20,50,80,100],stockMap=()=>[[14.7,14.7,14.7,14.7,14.7,14.5],[14.7,14.7,14.7,14.7,14.5,14.2],[14,13.8,13.6,13.6,13.4,13.2],[13.2,13,12.9,12.8,12.8,12.7]];
+const tuneV={adv:0,lim:6000,map:stockMap()};try{Object.assign(tuneV,JSON.parse(localStorage.getItem("garage-tune")))}catch(e){}
+const afrAt=(x,row=3,map=tuneV.map)=>{const r=map[row];let i=1;while(i<5&&x>RPMS[i])i++;const k=Math.max(0,Math.min(1,(x-RPMS[i-1])/(RPMS[i]-RPMS[i-1])));return r[i-1]+(r[i]-r[i-1])*k};
+const tk=(a,f)=>1-(a-2)**2*.0015-(f-12.8)**2*.025,tune=x=>tk(tuneV.adv,afrAt(x))/tk(0,afrAt(x,3,stockMap()));
 function endDyno(t){clearInterval(dyno);dyno=null;dynoRpm=0;gas=false;$("run").textContent="Замер на стенде";if(t)$("dres").textContent=t;}
 $("run").onclick=()=>{
  if(dyno){endDyno("Замер остановлен.");return;}
@@ -325,7 +363,7 @@ $("run").onclick=()=>{
  let x=1500;const run=[];$("run").textContent="Стоп";$("dres").textContent="Идёт замер…";
  dyno=setInterval(()=>{
   if(!S.eng){endDyno("Двигатель заглох, замер прерван.");return;}
-  dynoRpm=x;gas=true;run.push([x,torque(x)*factor(S.fault,x)*tune()]);draw(run);x+=30;
+  dynoRpm=x;gas=true;run.push([x,torque(x)*factor(S.fault,x)*tune(x)]);draw(run);x+=30;
   if(x>tuneV.lim){lastRun=run;endDyno(`Мощность ${peak(run,hp)} л.с. (норма ${peak(REF,hp)}), момент ${peak(run,p=>p[1])} Н·м (норма ${peak(REF,p=>p[1])}).`);}},50);};
 $("freeze").onclick=()=>{
  if(snap){snap=snapRun=null;}else if(now){snap=now.slice();snapRun=lastRun;}else{$("trendname").textContent="Сначала включите зажигание.";return;}
@@ -380,7 +418,9 @@ const CARS={
 "2110":{name:"ВАЗ-2110 16V",v:180,acc:12,h:2.15,roof:[[-.8,.95],[-.2,1.4],[.65,1.4],[1.2,.95]],spec:["1.5 л, 16 клапанов, передний привод","89 л.с., 131 Н·м","0–100: около 12 с, до 180 км/ч","4265×1680×1420 мм, около 1040 кг"],nm:[[1500,100],[2500,118],[3700,131],[4500,127],[5000,122],[5600,112],[6000,102]]},
 "2107":{name:"ВАЗ-2107 (21074 инжектор)",v:150,acc:16,h:2.12,roof:[[-.65,.95],[-.42,1.44],[.75,1.44],[1.08,.95]],spec:["1.6 л, 8 клапанов, задний привод","73 л.с., около 116 Н·м","0–100: около 16 с, до 150 км/ч","4145×1620×1446 мм, около 1060 кг"],nm:[[1500,95],[3000,116],[3750,116],[4500,108],[5300,96.7],[6000,80]]},
 "priora":{name:"Lada Priora 2 (ВАЗ-2170)",v:183,acc:11.5,h:2.2,roof:[[-.85,.95],[-.15,1.4],[.65,1.4],[1.35,.95]],spec:["1.6 л, 16 клапанов, передний привод","106 л.с. при 5800, 148 Н·м при 4200","0–100: около 11,5 с, до 183 км/ч","4350×1680×1420 мм, 1163 кг"],nm:[[1500,110],[2500,130],[4200,148],[5000,143],[5800,128.4],[6000,120]]}};
+for(const [id,c] of Object.entries(CARS)){if(CFG["v"+id])c.v=CFG["v"+id];if(CFG["a"+id])c.acc=CFG["a"+id];c.nm=c.nm.map(([x,m])=>[x,m*CFG["p"+id]/100])}
 let carId="2110",spd=0;try{const c=localStorage.getItem("garage-car");if(CARS[c])carId=c;}catch(e){}
+NM=CARS[carId].nm;REF.length=0;for(let x=1500;x<=6000;x+=30)REF.push([x,torque(x)]);
 function pic(c){const X=x=>(x+2.3)*100,Y=y=>170-y*100,h=c.h;
  const p=[[-h,.45],[-h,.88],...c.roof,[h-.05,.92],[h,.45]].map(q=>X(q[0])+","+Y(q[1])).join(" ");
  return `<svg viewBox="0 0 460 160" aria-hidden="true"><polygon points="${p}" fill="#667788" stroke="#cfd8e0" stroke-width="3"/>${[-1.35,1.35].map(x=>`<circle cx="${X(x)}" cy="${Y(.33)}" r="32" fill="#111" stroke="#999" stroke-width="7"/>`).join("")}</svg>`;}
@@ -428,7 +468,7 @@ if(!FBXLoader){msg.textContent="3D не загрузилось: "+(error&&error.
 const $=id=>document.getElementById(id),cv=$("cv");
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));
 R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;const blades=[];let frames=0,since=performance.now();R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=CFG.light;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
 cam.position.set(-6,3.8,5.6);cam.lookAt(0,.3,0);
 // «фотостудия»: светлые панели, которые отражаются в кузове и стёклах
@@ -733,7 +773,7 @@ tg.onclick=()=>{simple=!simple;showReal();};$("camb").addEventListener("click",(
  R.shadowMap.needsUpdate=true;})();
 
 // диностенд: барабаны под передними колёсами, вентилятор, растяжки, стойка с экраном
-{const st=new THREE.Group();st.name="stand";st.position.z=-2.8;scene.add(st);
+{const st=new THREE.Group();st.name="stand";st.position.z=3.4;scene.add(st);
 const M=(c,m=.7,r=.4)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.6});
 const steel=M(0x8d959c),frame=M(0x1d2228,.5,.55),yel=M(0xe0a81c,.3,.5),blue=M(0x168fc1,.4,.4),blk=M(0x0b0c0e,.1,.8);
 const put=(g,m,x,y,z,par=st)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
@@ -778,23 +818,35 @@ const ban=el("div","✓ Машина исправна");ban.id="okban";ban.hidde
 const ui=el("div",'<div id="dyv"></div>');ui.id="dyui";ui.hidden=true;
 const cv2=$("dc"),res=$("dres"),run=$("run");$("dyno").hidden=true;ui.append(cv2,res);
 const set2=el("div","",ui);set2.hidden=true;
-for(const [k,n,a,b,d] of [["adv","Угол опережения зажигания, °",-6,6,1],["afr","Смесь воздух/топливо",11.5,15,.1],["lim","Отсечка замера, об/мин",5010,6000,30]]){
+for(const [k,n,a,b,d] of [["adv","Угол опережения зажигания, °",-6,6,1],["lim","Отсечка замера, об/мин",5010,6000,30]]){
  const l=el("label",n+': <b></b><input type="range">',set2),i=l.querySelector("input"),o=l.querySelector("b");Object.assign(i,{min:a,max:b,step:d});i.value=tuneV[k];o.textContent=i.value;
- i.oninput=()=>{tuneV[k]=+i.value;o.textContent=i.value;try{localStorage.setItem("garage-tune",JSON.stringify(tuneV))}catch(e){}}}
+ i.oninput=()=>{tuneV[k]=+i.value;o.textContent=i.value;apply()}}
+el("p","<b>Топливная карта</b> (воздух/топливо): по горизонтали обороты, по вертикали нагрузка. Меньше число — богаче смесь. Замер идёт по строке 100 %.",set2);
+const tb=el("div","",set2);tb.style.cssText="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:10px;text-align:center";
+let sel=[3,3],peakHp=0;const cells=[];el("span","%",tb);for(const r of RPMS)el("span",r,tb);
+LOADS.forEach((l,y)=>{el("span",l,tb);RPMS.forEach((r,x)=>{const c=el("button","",tb);c.style.cssText="margin:0;padding:4px 0;min-height:26px;border-radius:5px";c.onclick=()=>{sel=[y,x];paint()};cells.push([c,y,x])})});
+function paint(){for(const [c,y,x] of cells){const v=tuneV.map[y][x];c.textContent=v.toFixed(1);c.style.background=`hsl(${Math.max(0,Math.min(220,(v-11.5)*60))},55%,32%)`;c.style.outline=sel[0]===y&&sel[1]===x?"2px solid #fff":""}}
+const rw=el("div","",set2);rw.className="row";
+for(const [t,d] of [["− богаче",-.1],["+ беднее",.1]])el("button",t,rw).onclick=()=>{const m=tuneV.map[sel[0]];m[sel[1]]=Math.round(Math.max(11,Math.min(16,m[sel[1]]+d))*10)/10;apply()};
+el("button","Заводская карта",set2).onclick=()=>{tuneV.map=stockMap();apply()};
+function apply(save=true){if(save)try{localStorage.setItem("garage-tune",JSON.stringify(tuneV))}catch(e){}paint();
+ const c=[];for(let x=1500;x<=tuneV.lim;x+=30)c.push([x,torque(x)*factor(S.fault,x)*tune(x)]);
+ peakHp=peak(c,hp);if(!dyno){draw(c);res.textContent=`Расчёт: ${peakHp} л.с., ${peak(c,q=>q[1])} Н·м`}}
 const cfg=el("button","Настройка ЭБУ",ui);cfg.onclick=()=>set2.hidden=!set2.hidden;
 const go=el("button","Замер на стенде",ui);go.className="go";let wait=null;
 go.onclick=()=>{if(S.eng){run.click();return}if(wait)return;if(!S.ign)$("ign").click();$("eng").click();res.textContent="Завожу двигатель…";let n=0;
  wait=setInterval(()=>{if(S.eng){clearInterval(wait);wait=null;run.click()}else if(++n>30){clearInterval(wait);wait=null;res.textContent="Двигатель не заводится. Сначала почините машину."}},200)};
 const out=el("button","Съехать со стенда",ui);
-let on=false,best=0;
-const mode=v=>{on=v;ui.hidden=!v;document.body.classList.toggle("dy",v);if(!v){clearInterval(wait);wait=null;if(dyno)endDyno("Замер остановлен.")}};
+let on=false;
+const mode=v=>{on=v;if(v)apply(false);ui.hidden=!v;document.body.classList.toggle("dy",v);if(!v){clearInterval(wait);wait=null;if(dyno)endDyno("Замер остановлен.")}};
 btn.onclick=()=>{if(cab.visible)$("camb").click();mode(true)};out.onclick=()=>mode(false);
-(function move(){requestAnimationFrame(move);const t=on?-2.8:0;car.position.z+=(t-car.position.z)*.06;if(Math.abs(t-car.position.z)<.002)car.position.z=t;else R.shadowMap.needsUpdate=true;
+(function move(){requestAnimationFrame(move);const t=on?3.4:0;car.position.z+=(t-car.position.z)*.06;if(Math.abs(t-car.position.z)<.002)car.position.z=t;else R.shadowMap.needsUpdate=true;
  scene.position.z=-car.position.z;for(const k in realCars)if(realCars[k])realCars[k].position.z=car.position.z})();
 setInterval(()=>{ban.hidden=!(!S.fault&&/^(В игре исправлено|Отлично)/.test($("rep").textContent));
  go.textContent=dyno?"Стоп":"Замер на стенде";if(!on)return;
- const r=S.eng?Math.round(rpm):0,m=r?torque(Math.max(1500,r))*factor(S.fault,r)*tune():0,h=m*r/7023.5;if(dyno)best=Math.max(best,h);
- $("dyv").innerHTML=[["Обороты",r],["Мощность, л.с.",h.toFixed(0)],["Момент, Н·м",m.toFixed(0)],["Температура, °C",Math.round(temp)],["Макс. мощность",best.toFixed(0)],["Смесь",tuneV.afr]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("")},200);}
+ const r=S.eng?Math.round(rpm):0,m=r?torque(Math.max(1500,r))*factor(S.fault,r)*tune(Math.max(1500,r)):0,h=m*r/7023.5;
+ const load=dyno||gas?3:0,afr=r?afrAt(r,load):0,inj=r?1.5+LOADS[load]/100*8*12.8/afr:0;
+ $("dyv").innerHTML=[["Обороты",r],["Мощность, л.с.",h.toFixed(0)],["Момент, Н·м",m.toFixed(0)],["Температура, °C",Math.round(temp)],["Макс. мощность",peakHp],["Смесь",afr.toFixed(1)],["Впрыск, мс",inj.toFixed(1)]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join("")},200);}
 
 })();
 </script></body></html>
