@@ -71,10 +71,16 @@ main>h1{max-width:40%;font-size:17px}
 #cars{inset:auto 8px auto 8px;top:calc(56px + env(safe-area-inset-top,0px));max-width:420px;margin:auto;padding:8px;border-radius:16px}
 #cars-b{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#cars-b button{margin:0;padding:4px;text-align:center;font-size:11px}#cars-b img{width:100%;height:60px;object-fit:contain;background:#fff;border-radius:8px;display:block}
 #cv{filter:contrast(1.06) saturate(1.12)}
+button,select{padding:4px 7px;font-size:11px;min-height:30px}
+#dock{padding:4px}#dock button{height:36px;border-radius:18px}
+nav{bottom:calc(58px + env(safe-area-inset-bottom,0px));gap:5px}nav button{padding:5px 10px;border-radius:13px}nav b{font-size:12px}nav small{font-size:10px}
+.tab.on{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+#help,#camb{width:34px;height:34px;min-height:0;padding:0;font-size:16px}
+main>h1{max-width:60%;font-size:15px}#title{padding:0;font-size:inherit;min-height:0}#ver{font:normal 10px Arial;color:#cfd8e0;white-space:nowrap}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
-<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1><button id="title">GARAGE LAB ▾<small id="carname"></small></button></h1>
+<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1><button id="title">GARAGE LAB ▾ <span id="ver">версия: 0.0.3</span><small id="carname"></small></button></h1>
 <div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><div id="statbox"><p id="st"></p><div id="elst"></div><div id="tst"></div></div><div id="fps"></div><button id="camb" aria-label="Вид из салона">📷</button><button id="help" aria-label="Мануал по ремонту">?</button>
 <div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
 <nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Цвет кузова</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
