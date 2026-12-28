@@ -56,11 +56,18 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 #help{position:fixed;z-index:6;top:calc(118px + env(safe-area-inset-top,0px));right:38px;width:44px;height:44px;margin:0;border-radius:50%;font:bold 22px Arial;text-align:center}
 #man{position:fixed;inset:0;z-index:8;overflow:auto;background:#101419;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 30px}
 #man details{border-bottom:1px solid #303b46;padding:10px 0}#man summary{font-weight:bold;cursor:pointer}
+#statbox{position:fixed;z-index:4;left:12px;right:124px;top:calc(62px + env(safe-area-inset-top,0px));pointer-events:none;text-shadow:0 1px 3px #000}
+#statbox #st{position:static}#statbox div{font:bold 13px Arial;margin-top:4px}
+.ok{color:#45e36b}.bad{color:#ff4d4d}
+#fps{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));font:bold 12px monospace;color:#45e36b;text-shadow:0 1px 2px #000}
+main>h1{max-width:40%;font-size:17px}
+#dock,nav,.tab.on{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.close,#man-x{position:sticky;top:0;z-index:5;background:#2b333c;box-shadow:0 -10px 0 6px #101317}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
 <div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1>GARAGE LAB · ВАЗ-2110 16V</h1>
-<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><p id="st"></p><button id="help" aria-label="Мануал по ремонту">?</button>
+<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><div id="statbox"><p id="st"></p><div id="elst"></div><div id="tst"></div></div><div id="fps"></div><button id="help" aria-label="Мануал по ремонту">?</button>
 <div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
 <nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Цвет кузова</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
 <div class="tab"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
@@ -214,11 +221,12 @@ all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("c
  k==="fuel"?(!S.ign?"Включите зажигание.":"Давление: "+(f==="pump"||noEcu()?"0":"3,0")+" бар"):
  k==="spark"?(!S.ign?"Включите зажигание.":noCrank()?"Стартер не крутит, искру не проверить.":noEcu()||f==="dpkv"?"Искры нет.":f==="coil"?"Искры нет на двух цилиндрах.":f==="plug"?"Искра на проводах есть.":"Искра есть на всех."):
  k==="plug"?(f==="plug"?"Чёрный нагар, большой зазор.":"Свечи в норме."):
+ temp<95?"Мотор ещё не прогрет ("+Math.round(temp)+" °C). Дайте поработать и проверьте снова.":
  f==="fan"?"Мотор горячий, вентилятор стоит.":f==="therm"?"Мотор горячий, нижний патрубок радиатора холодный.":"Охлаждение в норме.";});
 $("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет")+"\nОбороты: "+Math.round(rpm/10)*10;};
 $("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
 // живые параметры: учебные, приближённые значения
-let temp=20,sel=0,snap=null,now=null,lastRun=null,snapRun=null,dynoRpm=0;const tiles=[],hist=[];
+let fanOn=false,temp=20,sel=0,snap=null,now=null,lastRun=null,snapRun=null,dynoRpm=0;const tiles=[],hist=[];
 function tile(i,r){const b=document.createElement("button");b.innerHTML=`<span>${r[0]}</span><b></b><small>${r[1]}</small><em></em>`;
  b.classList.toggle("on",i===sel);b.onclick=()=>{sel=i;tiles.forEach((x,j)=>x.classList.toggle("on",j===i));trend(r[0]);};$("live").append(b);return b;}
 function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.filter(x=>!isNaN(x));c.clearRect(0,0,600,160);
@@ -229,7 +237,10 @@ function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.fil
  $("trendname").textContent=name+" за 30 с: от "+lo.toFixed(1)+" до "+hi.toFixed(1);}
 setInterval(()=>{
  const f=S.fault,hot=f==="fan"||f==="therm",t=Date.now(),n=()=>Math.random()-.5;
- temp+=((S.eng?(hot?118:92):20)-temp)*(S.eng?.008:.001);
+ fanOn=S.ign&&f!=="fan"&&(temp>101||fanOn&&temp>95);
+ temp+=((S.eng?(f==="therm"?118:fanOn?86:f==="fan"?118:110):20)-temp)*(S.eng?.012:fanOn?.004:.001);
+ $("tst").textContent=S.ign?"Мотор "+Math.round(temp)+" °C"+(fanOn?" · вентилятор включён":""):"";
+ $("tst").className=temp>104?"bad":"ok";
  const on=S.ign&&!noEcu();
  $("link").textContent=!S.ign?"зажигание выкл":on?"● связь есть":"○ нет связи";
  $("mil").classList.toggle("on",on&&(!S.eng||["dpkv","maf","coil","plug","ox","alt"].includes(f)));
@@ -302,8 +313,20 @@ for(const [id,e] of Object.entries(EL)){const keys=[];
 let minus=false,waste=0;const seen=new Set();
 const cause=()=>{const[t,id,c]=S.fault.split(":");return t==="el"&&id===$("cons").value?c:"";};
 const say=t=>$("el").textContent=t;
-$("cons").onchange=()=>{seen.clear();say("");};
-$("c-on").onclick=()=>say(!S.ign?"Включите зажигание.":EL[$("cons").value][0]+(cause()?": не работает.":": работает."));
+let lit="";
+$("cons").onchange=()=>{seen.clear();say("");lit="";};
+$("c-on").onclick=()=>{if(!S.ign){say("Включите зажигание.");return;}lit=$("cons").value;say("");showEl();};
+function showEl(){const e=$("elst");if(!lit||!S.ign){e.textContent="";return;}
+ const[t,id]=S.fault.split(":"),broken=t==="el"&&id===lit;
+ e.textContent=EL[lit][0]+(broken?": не работает":": работает");e.className=broken?"bad":"ok";}
+setInterval(showEl,300);
+// мультиметр на АКБ показывает сам
+const onAkb=()=>$("mode").value==="dc"&&[$("red").value,$("black").value].sort().join()==="minus,plus";
+setInterval(()=>{if(!onAkb())return;
+ const v=volt($("red").value)-volt($("black").value),cr=Date.now()<crank&&!S.eng?-2:0;
+ $("lcd").textContent=(v+Math.sign(v)*(cr+(Math.random()-.5)*.04)).toFixed(2)+" В";
+ $("note").textContent="Щупы на АКБ: показания обновляются сами.";
+ if(document.querySelectorAll(".tab.on #lcd").length)seen.add("diag");},300);
 all("[data-el]").forEach(b=>b.onclick=()=>{const k=b.dataset.el,c=cause(),e=EL[$("cons").value];
  if(k!=="f"&&!S.ign){say("Включите зажигание.");return;}
  seen.add(k);
@@ -357,8 +380,8 @@ for(let i=0;i<sources.length&&!FBXLoader;i++){
 if(!FBXLoader){msg.textContent="3D не загрузилось: "+(error&&error.message);throw error;}
 (()=>{
 const $=id=>document.getElementById(id),cv=$("cv");
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));
+R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;const blades=[];let frames=0,since=performance.now();R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
 cam.position.set(-6,3.8,5.6);cam.lookAt(0,.3,0);
@@ -368,7 +391,7 @@ for(const [w,h,x,y,z,i] of [[8,3,0,6,0,4],[5,2,-7,2,3,2.5],[5,2,6,3,-5,2],[10,.6
  const l=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
  l.material.color.setScalar(i);l.position.set(x,y,z);l.lookAt(0,0,0);studio.add(l);}
 scene.environment=new THREE.PMREMGenerator(R).fromScene(studio,.04).texture;
-const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-3,8,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-3,8,4);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:22});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
 // мягкая тень под машиной
 const sc=document.createElement("canvas");sc.width=sc.height=128;
@@ -427,6 +450,7 @@ function pbr(x){
 }
 // детали подкапотного пространства: перед машины по -x, левая сторона по +z
 function engineBay(){
+ blades.length=0;
  const g=new THREE.Group();
  let part="";
  const put=(geo,c,x,y,z,me=.3,ro=.55)=>{const o=new THREE.Mesh(geo,mat(c,me,ro));o.userData.k=part;o.position.set(x,y,z);g.add(o);return o;};
@@ -442,7 +466,7 @@ function engineBay(){
  bx(.05,.27,.72,0x22272b,-1.9,.5,0,.7,.45);
  for(let i=-8;i<=8;i++)bx(.008,.25,.008,0x6d747b,-1.93,.5,i*.04,.8,.4);
  put(new THREE.TorusGeometry(.12,.016,8,28),0x0e0f10,-1.85,.5,0).rotation.y=Math.PI/2;
- for(let i=0;i<4;i++)bx(.012,.21,.045,0x111314,-1.85,.5,0).rotation.x=i*Math.PI/4;
+ for(let i=0;i<4;i++){const b=bx(.012,.21,.045,0x111314,-1.85,.5,0);b.rotation.x=i*Math.PI/4;blades.push(b);}
  part="tank";
  // расширительный бачок и бачок омывателя
  cy(.085,.15,0xd9d6c4,-1.04,.69,-.55,0,.35);cy(.035,.035,0x111111,-1.04,.78,-.55);
@@ -553,7 +577,12 @@ R.setAnimationLoop(()=>{
  for(const q of Object.values(parts)){q.t+=((q.open?1:0)-q.t)*.12;q.p.rotation[q.axis]=q.max*q.t;}
  const k=S.eng&&["coil","plug","ground","maf","ox"].includes(S.fault)?(dip?.014:.005):0;
  car.position.y=(Math.random()-.5)*k;car.rotation.x=(Math.random()-.5)*k;
+ if(fanOn)for(const b of blades)b.rotation.x+=.35;
+ const moving=Object.values(parts).some(q=>Math.abs((q.open?1:0)-q.t)>.002);
+ if(moving||frames%20===0)R.shadowMap.needsUpdate=true;
  R.render(scene,cam);
+ frames++;const t=performance.now();
+ if(t-since>=500){$("fps").textContent=Math.round(frames*1000/(t-since))+" FPS";frames=0;since=t;}
 });
 let failed=false;
 man.onLoad=()=>{if(!failed)$("load").style.display="none";};
