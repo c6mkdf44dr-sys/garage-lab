@@ -619,7 +619,7 @@ let post=null,pw=0,ph2=0;
  const n=document.createElement("canvas");n.width=n.height=128;const g=n.getContext("2d");for(let x=0;x<128;x+=2)for(let y=0;y<128;y+=2){const v=120+Math.random()*120|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,2,2)}
  const tx=new THREE.CanvasTexture(n);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(8,8);
  const fl=new THREE.Mesh(new THREE.CircleGeometry(7,48),new THREE.MeshStandardMaterial({color:0x202428,roughness:.8,roughnessMap:tx,bumpMap:tx,bumpScale:.4,transparent:true,opacity:.82,depthWrite:false}));
- fl.rotation.x=-Math.PI/2;fl.position.y=-.001;fl.renderOrder=-1;fl.receiveShadow=true;scene.add(fl);
+ fl.rotation.x=-Math.PI/2;fl.position.y=-.001;fl.renderOrder=-1;fl.name="phfloor";fl.receiveShadow=true;scene.add(fl);
  const beam=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:"varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 u;void main(){gl_FragColor=vec4(.6,.75,1.,.06*u.y*u.y);}"});
  for(const x of [-3.2,3.2]){const c=new THREE.Mesh(new THREE.ConeGeometry(1.6,4.5,32,1,true),beam);c.position.set(x,2.25,-2);scene.add(c);const l=new THREE.Mesh(new THREE.SphereGeometry(.09),new THREE.MeshBasicMaterial({color:new THREE.Color(4,4.5,5)}));l.position.set(x,4.5,-2);scene.add(l)}
  const p=new EffectComposer(R,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));p.addPass(new RenderPass(scene,cam));p.addPass(new UnrealBloomPass(new THREE.Vector2(512,512),.35,.4,1));p.addPass(new OutputPass());post=p;
@@ -708,6 +708,21 @@ async function loadReal(id){const f=FILES[id];if(!f||id in realCars)return;realC
  }catch(e){console.warn(e);delete realCars[id];}}
 const oldUse=window.useCar;window.useCar=id=>{for(const o of car.children)delete o.userData.was;oldUse(id);for(const o of car.children)o.userData.was=o.visible;loadReal(id);showReal();};
 tg.onclick=()=>{simple=!simple;showReal();};$("camb").addEventListener("click",()=>setTimeout(showReal));showReal();loadReal(carId);
+
+// Poly Haven (CC0): свет склада, бетонный пол и стены; если не загрузится, остаётся прежний вид
+(async()=>{const H="https://dl.polyhaven.org/file/ph-assets/";
+ const tex=(id,k,r,srgb)=>new THREE.TextureLoader().loadAsync(H+"Textures/jpg/1k/"+id+"/"+id+"_"+k+"_1k.jpg").then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...r);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t});
+ const pbr=async(id,r)=>{const [map,normalMap,roughnessMap]=await Promise.all([tex(id,"diff",r,true),tex(id,"nor_gl",r),tex(id,"rough",r)]);return{map,normalMap,roughnessMap,metalness:0,roughness:1,envMapIntensity:.5}};
+ const apply=(o,v)=>{const m=o.material=o.material.clone();m.bumpMap=null;m.color.set(0xaaaaaa);Object.assign(m,v);m.needsUpdate=true};
+ try{const {RGBELoader}=await import("three/addons/loaders/RGBELoader.js");
+  const h=await new RGBELoader().loadAsync(H+"HDRIs/hdr/1k/empty_warehouse_01_1k.hdr");h.mapping=THREE.EquirectangularReflectionMapping;
+  scene.environment=new THREE.PMREMGenerator(R).fromEquirectangular(h).texture;h.dispose();}catch(e){console.warn(e)}
+ try{const big=await pbr("hangar_concrete_floor",[10,10]),small=await pbr("hangar_concrete_floor",[5,5]);
+  scene.children.forEach(o=>{const q=o.geometry&&o.geometry.parameters;if(q&&q.width===30&&q.depth===30)apply(o,big)});
+  const f=scene.getObjectByName("phfloor");if(f){apply(f,small);f.material.opacity=.88}}catch(e){console.warn(e)}
+ try{const w=await pbr("concrete_wall_004",[5,2]);
+  scene.children.forEach(o=>{const q=o.geometry&&o.geometry.parameters;if(q&&q.height===6&&(q.width===16||q.depth===16))apply(o,w)})}catch(e){console.warn(e)}
+ R.shadowMap.needsUpdate=true;})();
 
 })();
 </script></body></html>
