@@ -50,6 +50,8 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 #live span,#live small{display:block;font-size:11px;color:#b8b8b8}#live small{color:#7d7d7d;font-size:10px}
 #live b{display:block;font:600 24px Oswald,"Arial Narrow",sans-serif;color:#f7f7f7;margin:2px 0}
 #ecu canvas{height:90px;margin-top:8px;background:#161616;border:1px solid #ffffff1c}#trendname{font-size:11px;margin-top:4px}
+#live em{display:block;font:normal 11px Arial;color:#ff9a20}
+#dyno canvas{height:190px;background:#161616;border:1px solid #ffffff1c;margin-top:8px}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
@@ -64,7 +66,8 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 <div class="row"><button data-part="door L front">Перед. левая</button><button data-part="door R front">Перед. правая</button></div>
 <div class="row"><button data-part="door L back">Задняя левая</button><button data-part="door R back">Задняя правая</button></div>
 <div class="row" id="colors"></div></section></div>
-<div class="tab"><section id="ecu"><div class="ecu-head"><h2>ЭБУ · Январь</h2><span id="link"></span><span id="mil">CHECK</span></div><div id="live"></div><canvas id="trend" width="600" height="160" role="img" aria-label="График параметра"></canvas><p id="trendname"></p></section>
+<div class="tab"><section id="ecu"><div class="ecu-head"><h2>ЭБУ · Январь</h2><span id="link"></span><span id="mil">CHECK</span></div><div id="live"></div><canvas id="trend" width="600" height="160" role="img" aria-label="График параметра"></canvas><p id="trendname"></p><button id="freeze">Стоп-кадр</button></section>
+<section id="dyno"><h2>Диностенд</h2><canvas id="dc" width="600" height="380" role="img" aria-label="График мощности и момента"></canvas><p id="dres">Заведите двигатель и запустите замер.</p><button id="run" class="go">Замер на стенде</button></section>
 <section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
 <p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select><button id="meas" class="go">Измерить</button><p id="note"></p></section>
 <section><h2>Осмотр</h2><div class="row"><button data-chk="fuel">Давление топлива</button><button data-chk="spark">Искра</button></div><div class="row"><button data-chk="plug">Свечи</button><button data-chk="cool">Охлаждение</button></div><p id="chk"></p></section>
@@ -142,7 +145,8 @@ setInterval(()=>{
   if(f==="maf")t+=Math.sin(Date.now()/350)*(gas?500:300)+Math.random()*100;
   else if(rough)t+=(Math.random()-.6)*350;}
  else if(Date.now()<crank&&S.ign&&!noCrank())t=220;
- if(!S.eng||!rough)dip=0;
+ if(dynoRpm){t=rpm=dynoRpm;dip=0;}
+ else if(!S.eng||!rough)dip=0;
  else if(Date.now()-startAt>3000){
   if(!dip&&Math.random()<.012)dip=16;
   if(dip){t*=.55;dip--;
@@ -172,7 +176,7 @@ function tab(n){all("nav button").forEach((b,i)=>b.classList.toggle("on",i===n))
 all(".tab").forEach(d=>{const x=document.createElement("button");x.className="close";x.textContent="Закрыть";x.onclick=()=>tab(-1);d.prepend(x);});
 all("nav button").forEach(b=>b.onclick=()=>tab(+b.dataset.t));
 const pick=l=>l[Math.random()*l.length|0];
-function start(l){pool=l;const f=pick(l);tried=[f];$("fault").value="";set(f);}
+function start(l){snap=snapRun=lastRun=null;draw();pool=l;const f=pick(l);tried=[f];$("fault").value="";set(f);}
 $("make").onclick=()=>{
  const t=$("q").value.toLowerCase().replace(/ё/g,"е");
  if(/тормоз|рул[ьея]|пахнет|запах|дым|искрит|плавит/.test(t)){$("game").textContent="Это опасно отрабатывать самому по игре. Не ездите, отключите зажигание и обратитесь в сервис. При огне отойдите и звоните 112.";return;}
@@ -181,7 +185,7 @@ $("make").onclick=()=>{
  start(c[1]);$("game").textContent="Машина сломана. Попробуйте пуск, потом проверьте узлы во вкладке «Проверки».";};
 $("random").onclick=()=>{start(Object.keys(F));$("game").textContent="Поломка загадана.";};
 for(const [v,n] of [["","Выбрать поломку вручную"],...Object.entries(F).map(([k,a])=>[k,a[0]])])$("fault").add(new Option(n,v));
-$("fault").onchange=e=>{pool=[];tried=[];set(e.target.value);};
+$("fault").onchange=e=>{snap=snapRun=lastRun=null;draw();pool=[];tried=[];set(e.target.value);};
 for(const k in F){const b=document.createElement("button");b.textContent=F[k][1];b.onclick=()=>{
  if(S.ign){$("rep").textContent="Сначала выключите зажигание.";return;}
  if(k!==S.fault){$("rep").textContent="Это не помогло.";return;}
@@ -208,8 +212,8 @@ all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("c
 $("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет")+"\nОбороты: "+Math.round(rpm/10)*10;};
 $("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
 // живые параметры: учебные, приближённые значения
-let temp=20,sel=0;const tiles=[],hist=[];
-function tile(i,r){const b=document.createElement("button");b.innerHTML=`<span>${r[0]}</span><b></b><small>${r[1]}</small>`;
+let temp=20,sel=0,snap=null,now=null,lastRun=null,snapRun=null,dynoRpm=0;const tiles=[],hist=[];
+function tile(i,r){const b=document.createElement("button");b.innerHTML=`<span>${r[0]}</span><b></b><small>${r[1]}</small><em></em>`;
  b.classList.toggle("on",i===sel);b.onclick=()=>{sel=i;tiles.forEach((x,j)=>x.classList.toggle("on",j===i));trend(r[0]);};$("live").append(b);return b;}
 function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.filter(x=>!isNaN(x));c.clearRect(0,0,600,160);
  if(!v.length){$("trendname").textContent=name+": нет данных";return;}
@@ -240,8 +244,11 @@ setInterval(()=>{
  rows.forEach((r,i)=>{
   const v=on?String(r[2]):"—",el=tiles[i]||(tiles[i]=tile(i,r));
   el.querySelector("b").textContent=v;
+  el.querySelector("em").textContent=snap?"было: "+snap[i]:"";
   hist[i]=hist[i]||[];hist[i].push(on?parseFloat(v.replace(",",".")):NaN);if(hist[i].length>100)hist[i].shift();});
  trend(rows[sel][0]);
+ now=on?rows.map(r=>String(r[2])):null;
+ $("freeze").textContent=snap?"Убрать стоп-кадр":"Стоп-кадр";
 },300);
 const g=$("osc").getContext("2d");let ph=0;
 setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank())&&!noEcu();ph+=live?9:0;g.clearRect(0,0,600,220);g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
@@ -250,13 +257,45 @@ setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank(
   if(ch==="maf")y=S.fault==="maf"?205:140+Math.sin(u/40)*12;
   if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}}
   x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();},60);
+// диностенд: учебные, приближённые кривые для 2110 16V
+const NM=[[1500,100],[2500,118],[3700,131],[4500,127],[5000,122],[5600,112],[6000,102]];
+function torque(x){let i=1;while(i<NM.length-1&&x>NM[i][0])i++;const[a,p]=NM[i-1],[b,q]=NM[i];return p+(q-p)*(x-a)/(b-a);}
+const hp=([x,m])=>m*x/7023.5;
+const REF=[];for(let x=1500;x<=6000;x+=30)REF.push([x,torque(x)]);
+function factor(f,x){const j=Math.sin(x/90)*Math.random();
+ return f==="coil"?.5+j*.06:f==="plug"?.84+(x>3000?j*.12:0):f==="ground"?.86+j*.1:f==="maf"?(x>3000?.68:.85):f==="ox"?.88+j*.04:f==="fan"||f==="therm"?.92:1;}
+function draw(run){const c=$("dc").getContext("2d"),X=x=>30+(x-1500)/4500*540,Y=v=>340-v*2.2;
+ c.clearRect(0,0,600,380);c.font="18px Arial";c.fillStyle="#7d7d7d";c.strokeStyle="#ffffff18";c.lineWidth=1;
+ for(let v=0;v<=150;v+=50){c.beginPath();c.moveTo(30,Y(v));c.lineTo(570,Y(v));c.stroke();c.fillText(v,0,Y(v)-4);}
+ for(let x=2000;x<=6000;x+=1000)c.fillText(x,X(x)-20,365);
+ const line=(d,fn,col,w,dash)=>{if(!d||!d.length)return;c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();d.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(fn(p))):c.moveTo(X(p[0]),Y(fn(p))));c.stroke();c.setLineDash([]);};
+ for(const fn of [p=>p[1],hp])line(REF,fn,"#777",2,[8,8]);
+ line(snapRun,hp,"#ff9a20",2);line(snapRun,p=>p[1],"#ff9a20",2);
+ line(run,p=>p[1],"#f7f7f7",4);line(run,hp,"#8edbc7",4);
+ c.fillStyle="#8edbc7";c.fillText("мощность, л.с.",40,22);c.fillStyle="#f7f7f7";c.fillText("момент, Н·м",220,22);c.fillStyle="#777";c.fillText("- - исправный",390,22);}
+const peak=(d,fn)=>Math.round(Math.max(...d.map(fn)));
+let dyno=null;
+function endDyno(t){clearInterval(dyno);dyno=null;dynoRpm=0;gas=false;$("run").textContent="Замер на стенде";if(t)$("dres").textContent=t;}
+$("run").onclick=()=>{
+ if(dyno){endDyno("Замер остановлен.");return;}
+ if(!S.eng){$("dres").textContent="Сначала заведите двигатель.";return;}
+ let x=1500;const run=[];$("run").textContent="Стоп";$("dres").textContent="Идёт замер…";
+ dyno=setInterval(()=>{
+  if(!S.eng){endDyno("Двигатель заглох, замер прерван.");return;}
+  dynoRpm=x;gas=true;run.push([x,torque(x)*factor(S.fault,x)]);draw(run);x+=30;
+  if(x>6000){lastRun=run;endDyno(`Мощность ${peak(run,hp)} л.с. (норма ${peak(REF,hp)}), момент ${peak(run,p=>p[1])} Н·м (норма ${peak(REF,p=>p[1])}).`);}},50);};
+$("freeze").onclick=()=>{
+ if(snap){snap=snapRun=null;}else if(now){snap=now.slice();snapRun=lastRun;}else{$("trendname").textContent="Сначала включите зажигание.";return;}
+ draw(lastRun);};
 status();
 const KEY="garage-lab-2110";
-function save(){try{localStorage.setItem(KEY,JSON.stringify({fault:S.fault,pool,tried,color,rep:$("rep").textContent,game:$("game").textContent,after:!$("after").hidden}));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({fault:S.fault,pool,tried,color,snap,snapRun,rep:$("rep").textContent,game:$("game").textContent,after:!$("after").hidden}));}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d){
  pool=(d.pool||[]).filter(k=>F[k]);tried=(d.tried||[]).filter(k=>F[k]);set(F[d.fault]?d.fault:"");
  if(d.color!==undefined)color=d.color;
+ snap=d.snap||null;snapRun=d.snapRun||null;
  if(d.rep)$("rep").textContent=d.rep;if(d.game)$("game").textContent=d.game;$("after").hidden=!d.after;}}catch(e){}
+draw();
 document.addEventListener("click",save);document.addEventListener("change",save);
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
