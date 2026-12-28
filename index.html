@@ -41,6 +41,7 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 #ign{position:relative}#ign.on::after{content:"";position:absolute;top:5px;right:14px;width:8px;height:8px;border-radius:50%;background:#00d40a;box-shadow:0 0 6px #00d40a}
 #info{position:fixed;z-index:7;left:8px;right:8px;margin:auto;max-width:560px;top:calc(120px + env(safe-area-inset-top,0px));padding:12px;border-radius:18px;background:rgba(16,19,23,.95);border:1px solid rgba(255,255,255,.16)}
 #info b{color:#63cdf5;font-size:15px}
+#live div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}#live small{color:var(--dim);display:block}#live b{font-size:16px;white-space:nowrap}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
@@ -58,6 +59,7 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 <div class="tab"><section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
 <p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select><button id="meas" class="go">Измерить</button><p id="note"></p></section>
 <section><h2>Осмотр</h2><div class="row"><button data-chk="fuel">Давление топлива</button><button data-chk="spark">Искра</button></div><div class="row"><button data-chk="plug">Свечи</button><button data-chk="cool">Охлаждение</button></div><p id="chk"></p></section>
+<section><h2>Живые параметры ЭБУ</h2><div id="live">Включите зажигание.</div></section>
 <section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line"></p></section>
 <section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Модуль зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c"></canvas></section></div>
 <div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
@@ -192,6 +194,27 @@ all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("c
  f==="fan"?"Мотор горячий, вентилятор стоит.":f==="therm"?"Мотор горячий, нижний патрубок радиатора холодный.":"Охлаждение в норме.";});
 $("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет")+"\nОбороты: "+Math.round(rpm/10)*10;};
 $("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
+// живые параметры: учебные, приближённые значения
+let temp=20;
+setInterval(()=>{
+ const f=S.fault,hot=f==="fan"||f==="therm",t=Date.now(),n=()=>Math.random()-.5;
+ temp+=((S.eng?(hot?118:92):20)-temp)*(S.eng?.008:.001);
+ const box=$("live");
+ if(!S.ign){box.textContent="Включите зажигание.";return;}
+ if(noEcu()){box.textContent="Нет связи с ЭБУ.";return;}
+ const miss=f==="coil"||f==="plug",run=S.eng,load=Math.max(0,(rpm-850)/5150);
+ const o2=!run?.45:f==="maf"?.12+n()*.06:miss?.14+n()*.1:.45+.38*Math.sin(t/220);
+ const rows=[
+  ["Обороты","холостые 800–900",Math.round(rpm/10)*10+" об/мин"],
+  ["Напряжение сети","мотор работает: 13,8–14,5",(Date.now()<crank&&!run?volt("ecu")-1.6:volt("ecu")).toFixed(1)+" В"],
+  ["Температура мотора","рабочая 85–100",Math.round(temp)+" °C"],
+  ["Дроссель","на холостых 0",gas&&run?Math.round(load*30+5)+" %":"0 %"],
+  ["Расход воздуха","холостые 8–12",(run?Math.max(0,(f==="maf"?3+n()*4:9.5+n())*rpm/850):0).toFixed(1)+" кг/ч"],
+  ["Угол опережения","холостые 8–15",run?Math.round(11+load*22+n()*(f==="ground"?14:miss?6:2))+"°":"0°"],
+  ["Время впрыска","холостые 2–3,5",(run?(f==="maf"?4.8+n()*1.5:2.6+load+(miss?.6:0)+n()*.2):0).toFixed(1)+" мс"],
+  ["Датчик кислорода","прогретый: скачет 0,1–0,9",o2.toFixed(2)+" В"]];
+ box.innerHTML=rows.map(r=>`<div><span>${r[0]}<small>${r[1]}</small></span><b>${r[2]}</b></div>`).join("");
+},300);
 const g=$("osc").getContext("2d");let ph=0;
 setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank())&&!noEcu();ph+=live?9:0;g.clearRect(0,0,600,220);g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
  for(let x=0;x<=600;x+=2){const u=x+ph;let y=ch==="dpkv"?110:200;if(live){
