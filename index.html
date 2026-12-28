@@ -63,11 +63,15 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 main>h1{max-width:40%;font-size:17px}
 #dock,nav,.tab.on{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .close,#man-x{position:sticky;top:0;z-index:5;background:#2b333c;box-shadow:0 -10px 0 6px #101317}
+#title{width:auto;margin:0;padding:0;background:none;border:0;font:inherit;color:inherit;text-align:left}#title small{display:block;font:12px Arial;color:#63cdf5}
+#camb{position:fixed;z-index:6;top:calc(170px + env(safe-area-inset-top,0px));right:38px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:20px}
+#cars{position:fixed;inset:0;z-index:8;overflow:auto;background:#101419;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 30px}
+#cars-x{position:sticky;top:0}#cars-b button{text-align:left;padding:12px;margin-top:10px}#cars-b button.on{border-color:#8edbc7}#cars-b svg{width:100%;height:auto}#cars-b p{margin:2px 0}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
-<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1>GARAGE LAB · ВАЗ-2110 16V</h1>
-<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><div id="statbox"><p id="st"></p><div id="elst"></div><div id="tst"></div></div><div id="fps"></div><button id="help" aria-label="Мануал по ремонту">?</button>
+<div id="info" hidden><b></b><p></p><p></p><div class="row"><button id="info-go" class="go">К проверкам</button><button id="info-x">Закрыть</button></div></div><main><h1><button id="title">GARAGE LAB ▾<small id="carname"></small></button></h1>
+<div id="top"><div id="view"><canvas id="cv"></canvas><canvas id="tacho" width="208" height="208" role="img" aria-label="Тахометр"></canvas></div><div id="statbox"><p id="st"></p><div id="elst"></div><div id="tst"></div></div><div id="fps"></div><button id="camb" aria-label="Вид из салона">📷</button><button id="help" aria-label="Мануал по ремонту">?</button>
 <div class="row" id="dock"><button id="ign">Зажигание</button><button id="eng" class="go">Пуск / стоп</button><button id="gas">Газ</button><button id="snd">Звук: вкл</button></div>
 <nav><button data-t="0"><b>Жалоба</b><small>Что сломалось</small></button><button data-t="1"><b>Машина</b><small>Цвет кузова</small></button><button data-t="2"><b>Проверки</b><small>Приборы и осмотр</small></button><button data-t="3"><b>Ремонт</b><small>Заменить узел</small></button></nav></div>
 <div class="tab"><section><h2>Что случилось с машиной?</h2><textarea id="q" rows="3" placeholder="Например: у меня не запускается машина, стартер крутит"></textarea>
@@ -86,7 +90,7 @@ main>h1{max-width:40%;font-size:17px}
 <section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Модуль зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c"></canvas></section></div>
 <div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><button id="minus">Снять минус АКБ</button><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
 <div class="row" id="after" hidden><button id="yes" class="go">В жизни помогло</button><button id="no">Не помогло</button></div></section></div>
-</main><div id="man" hidden><button id="man-x">Закрыть мануал</button><div id="man-b"></div></div>
+</main><div id="cars" hidden><button id="cars-x">Закрыть</button><div id="cars-b"></div></div><div id="man" hidden><button id="man-x">Закрыть мануал</button><div id="man-b"></div></div>
 <script>
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
 // код, название, что чинить, как проверить в жизни
@@ -168,7 +172,7 @@ setInterval(()=>{
  c.fillStyle=c.strokeStyle="#e8edf2";c.font="20px Arial";c.textAlign="center";c.textBaseline="middle";c.lineWidth=3;
  for(let i=0;i<=8;i++){const a=ang(i*1000),x=Math.cos(a),y=Math.sin(a);c.beginPath();c.moveTo(104+x*82,104+y*82);c.lineTo(104+x*94,104+y*94);c.stroke();c.fillText(i,104+x*64,104+y*64);}
  const a=ang(Math.max(0,rpm));c.strokeStyle="#ff7a2f";c.lineWidth=5;c.beginPath();c.moveTo(104,104);c.lineTo(104+Math.cos(a)*76,104+Math.sin(a)*76);c.stroke();
- c.fillText(Math.round(rpm/10)*10,104,150);c.font="15px Arial";c.fillText("об/мин",104,172);
+ c.fillText(Math.round(rpm/10)*10,104,150);c.font="15px Arial";c.fillText("об/мин",104,172);c.font="bold 22px Arial";c.fillStyle="#63cdf5";c.fillText(Math.round(spd)+" км/ч",104,70);
 },50);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.id!=="eng")tone(700,0,.05,.08);});
 $("snd").onclick=()=>{muted=!muted;$("snd").textContent="Звук: "+(muted?"выкл":"вкл");idle();};
@@ -275,7 +279,7 @@ setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank(
   if(ch==="coil"){const k=u%200,dead=S.fault==="coil"&&Math.floor(u/200)%2;y=dead||k>=70?180:k<50?205:20+(k-50)*6;}}
   x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();},60);
 // диностенд: учебные, приближённые кривые для 2110 16V
-const NM=[[1500,100],[2500,118],[3700,131],[4500,127],[5000,122],[5600,112],[6000,102]];
+let NM=[[1500,100],[2500,118],[3700,131],[4500,127],[5000,122],[5600,112],[6000,102]];
 function torque(x){let i=1;while(i<NM.length-1&&x>NM[i][0])i++;const[a,p]=NM[i-1],[b,q]=NM[i];return p+(q-p)*(x-a)/(b-a);}
 const hp=([x,m])=>m*x/7023.5;
 const REF=[];for(let x=1500;x<=6000;x+=30)REF.push([x,torque(x)]);
@@ -349,6 +353,24 @@ $("man-b").innerHTML="<h2>Мануал</h2><p>Учебный. На настоя�
  +Object.keys(HOW).map(k=>art(F[k][0],["Диагностика: "+HOW[k],`Ремонт: выключите зажигание${NEED.includes(k)?", снимите минус АКБ":""}, нажмите «${F[k][1]}».`,"В жизни: "+F[k][2]])).join("")
  +"<h2>Электрооборудование</h2>"+Object.values(EL).map(e=>art(e[0],["1. «Проверки» → «Электрооборудование», включите зажигание и сам прибор.","2. Предохранитель. Сгорел: замените тем же номиналом. Сгорает снова: ищите замыкание.",e[1]?"3. Реле: должно щёлкать и давать 12 В на выходе.":"3. Реле в этой цепи нет.",e[0]==="Стоп-сигналы"?"4. Выключатель под педалью тормоза должен замыкать цепь.":"4. Проверьте разъём узла.",`5. На разъёме есть 12 В и масса: замените ${e[2]}. Нет, а предохранитель и реле целы: восстановите провод или массу.`,"Перед заменой узла, выключателя или провода выключите зажигание и снимите минус АКБ."])).join("");
 $("help").onclick=()=>$("man").hidden=false;$("man-x").onclick=()=>$("man").hidden=true;
+// машины: характеристики серийных версий (приближённо)
+const CARS={
+"2110":{name:"ВАЗ-2110 16V",v:180,acc:12,h:2.15,roof:[[-.8,.95],[-.2,1.4],[.65,1.4],[1.2,.95]],spec:["1.5 л, 16 клапанов, передний привод","89 л.с., 131 Н·м","0–100: около 12 с, до 180 км/ч","4265×1680×1420 мм, около 1040 кг"],nm:[[1500,100],[2500,118],[3700,131],[4500,127],[5000,122],[5600,112],[6000,102]]},
+"2107":{name:"ВАЗ-2107 (21074 инжектор)",v:150,acc:16,h:2.12,roof:[[-.65,.95],[-.42,1.44],[.75,1.44],[1.08,.95]],spec:["1.6 л, 8 клапанов, задний привод","73 л.с., около 116 Н·м","0–100: около 16 с, до 150 км/ч","4145×1620×1446 мм, около 1060 кг"],nm:[[1500,95],[3000,116],[3750,116],[4500,108],[5300,96.7],[6000,80]]},
+"priora":{name:"Lada Priora 2 (ВАЗ-2170)",v:183,acc:11.5,h:2.2,roof:[[-.85,.95],[-.15,1.4],[.65,1.4],[1.35,.95]],spec:["1.6 л, 16 клапанов, передний привод","106 л.с. при 5800, 148 Н·м при 4200","0–100: около 11,5 с, до 183 км/ч","4350×1680×1420 мм, 1163 кг"],nm:[[1500,110],[2500,130],[4200,148],[5000,143],[5800,128.4],[6000,120]]}};
+let carId="2110",spd=0;try{const c=localStorage.getItem("garage-car");if(CARS[c])carId=c;}catch(e){}
+function pic(c){const X=x=>(x+2.3)*100,Y=y=>170-y*100,h=c.h;
+ const p=[[-h,.45],[-h,.88],...c.roof,[h-.05,.92],[h,.45]].map(q=>X(q[0])+","+Y(q[1])).join(" ");
+ return `<svg viewBox="0 0 460 160" aria-hidden="true"><polygon points="${p}" fill="#667788" stroke="#cfd8e0" stroke-width="3"/>${[-1.35,1.35].map(x=>`<circle cx="${X(x)}" cy="${Y(.33)}" r="32" fill="#111" stroke="#999" stroke-width="7"/>`).join("")}</svg>`;}
+function pickCar(id){carId=id;try{localStorage.setItem("garage-car",id);}catch(e){}
+ const c=CARS[id];$("carname").textContent=c.name;NM=c.nm;REF.length=0;for(let x=1500;x<=6000;x+=30)REF.push([x,torque(x)]);
+ snap=snapRun=lastRun=null;spd=0;set("");draw();if(window.useCar)window.useCar(id);
+ all("#cars-b button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));}
+for(const [id,c] of Object.entries(CARS)){const b=document.createElement("button");b.dataset.id=id;
+ b.innerHTML=pic(c)+`<b>${c.name}</b>`+c.spec.map(t=>`<p>${t}</p>`).join("");b.onclick=()=>{pickCar(id);$("cars").hidden=true;};$("cars-b").append(b);}
+$("title").onclick=()=>$("cars").hidden=false;$("cars-x").onclick=()=>$("cars").hidden=true;
+setInterval(()=>{const c=CARS[carId],t=S.eng&&gas?c.v*Math.min(1,Math.max(0,(rpm-850)/5150)):0;
+ spd+=(t-spd)*(t>spd?-Math.log(1-100/c.v)*.05/c.acc:.008);if(spd<.5)spd=0;},50);
 status();
 const KEY="garage-lab-2110";
 function save(){try{localStorage.setItem(KEY,JSON.stringify({fault:S.fault,pool,tried,color,snap,snapRun,rep:$("rep").textContent,game:$("game").textContent,after:!$("after").hidden}));}catch(e){}}
@@ -357,6 +379,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY));if(d){
  if(d.color!==undefined)color=d.color;
  snap=d.snap||null;snapRun=d.snapRun||null;
  if(d.rep)$("rep").textContent=d.rep;if(d.game)$("game").textContent=d.game;$("after").hidden=!d.after;}}catch(e){}
+$("carname").textContent=CARS[carId].name;NM=CARS[carId].nm;REF.length=0;for(let x=1500;x<=6000;x+=30)REF.push([x,torque(x)]);
 draw();
 document.addEventListener("click",save);document.addEventListener("change",save);
 </script>
@@ -530,7 +553,7 @@ for(const [x,c] of [[-2.5,0xfff1dc],[2.5,0xd6ecff]]){const l=new THREE.SpotLight
 cube(16,6,.2,0,3,6,0x262b31);cube(.2,6,16,-6,3,0,0x22272d);
 const walls=scene.children.filter(o=>o.isMesh&&o.position.y>0).map(o=>{const{x,z}=o.position;
  return [o,z<-3.3?c=>c.z>-3.3:z>5?c=>c.z<5.8:x>4.3?c=>c.x<4.3:x<-5?c=>c.x>-5.8:null];}).filter(w=>w[1]);
-let dist=Math.hypot(6,3.5,5.6);let yaw=Math.atan2(-6,5.6),pitch=Math.asin(3.5/dist),last=null,down=null;
+let inCab=false,y0=0,p0=0;let dist=Math.hypot(6,3.5,5.6);let yaw=Math.atan2(-6,5.6),pitch=Math.asin(3.5/dist),last=null,down=null;
 const INFO={
  engine:["Двигатель 16V","Проверка: искра, свечи, давление топлива и ошибки сканера.","Ремонт: по результату проверки, во вкладке «Ремонт»."],
  batt:["Аккумулятор","Проверка: в покое 12,6–12,8 В, при зарядке 13,8–14,5 В. Клеммы чистые и затянуты.","Ремонт: зарядить или зачистить клеммы. Минус снимают первым, ставят последним."],
@@ -554,7 +577,8 @@ function pickPart(e){
  $("info").querySelectorAll("p").forEach((p,i)=>p.textContent=INFO[k][i+1]);}
 $("info-x").onclick=()=>$("info").hidden=true;
 $("info-go").onclick=()=>{$("info").hidden=true;tab(2);};
-function orbit(){
+ function orbit(){
+ if(inCab){cam.position.set(.6,1.25,.35);cam.lookAt(-.6,.9-(pitch-p0)*.8,.35+Math.max(-1.5,Math.min(1.5,yaw-y0)));for(const [o] of walls)o.visible=true;return;}
  cam.position.set(dist*Math.cos(pitch)*Math.sin(yaw),.3+dist*Math.sin(pitch),dist*Math.cos(pitch)*Math.cos(yaw));
  cam.lookAt(0,.3,0);for(const [o,seen] of walls)o.visible=seen(cam.position);}
 orbit();
@@ -567,28 +591,73 @@ cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clie
  if(pts.size===2){const d=gap();if(d>0&&span>0)zoom(span/d);span=d;return;}
  if(!last)return;yaw-=(e.clientX-last[0])*.008;
  pitch=Math.min(.9,Math.max(.1,pitch+(e.clientY-last[1])*.005));last=[e.clientX,e.clientY];orbit();};
-cv.onpointerup=e=>{pts.delete(e.pointerId);if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)pickPart(e);down=null;last=pts.size===1?[...pts.values()][0]:null;};
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(!inCab&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)pickPart(e);down=null;last=pts.size===1?[...pts.values()][0]:null;};
 cv.onpointercancel=e=>{pts.delete(e.pointerId);last=down=null;};
 cv.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
 R.setAnimationLoop(()=>{
  const w=cv.clientWidth,h=cv.clientHeight;
  if(cv.width!==Math.floor(w*R.getPixelRatio())||cv.height!==Math.floor(h*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;
-  cam.fov=Math.max(30,2*Math.atan(.3/cam.aspect)*180/Math.PI);cam.updateProjectionMatrix();}
+  cam.fov=Math.max(30,2*Math.atan(.3/cam.aspect)*180/Math.PI);if(inCab)cam.fov=Math.max(cam.fov,75);cam.updateProjectionMatrix();}
  for(const q of Object.values(parts)){q.t+=((q.open?1:0)-q.t)*.12;q.p.rotation[q.axis]=q.max*q.t;}
  const k=S.eng&&["coil","plug","ground","maf","ox"].includes(S.fault)?(dip?.014:.005):0;
  car.position.y=(Math.random()-.5)*k;car.rotation.x=(Math.random()-.5)*k;
  if(fanOn)for(const b of blades)b.rotation.x+=.35;
  const moving=Object.values(parts).some(q=>Math.abs((q.open?1:0)-q.t)>.002);
  if(moving||frames%20===0)R.shadowMap.needsUpdate=true;
+ if(inCab){wheel.rotation.x=0;if(frames%3===0)gauges();}
  R.render(scene,cam);
  frames++;const t=performance.now();
  if(t-since>=500){$("fps").textContent=Math.round(frames*1000/(t-since))+" FPS";frames=0;since=t;}
 });
+// упрощённые модели и салон
+let saved=null;
+function build(id){const c=CARS[id],h=c.h,g=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:id==="2107"?0x8d1f24:0xb8bec4,metalness:.55,roughness:.3});
+ const glass=new THREE.MeshStandardMaterial({color:0x35566e,transparent:true,opacity:.55,roughness:.1});
+ car.clear();paint.clear();paint.set(pm,{map:null,color:pm.color.clone()});for(const k in parts)delete parts[k];
+ const bx=(w,ht,d,x,y,z,m=pm,to=g)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,ht,d),m);o.position.set(x,y,z);to.add(o);return o;};
+ bx(2*h,.14,1.56,0,.4,0,mat(0x15181b));bx(2,.45,1.56,.1,.7,0);bx(h-1.1,.38,1.56,(h+1.1)/2,.66,0);
+ for(const z of [-.76,.76])bx(h-.9,.4,.08,-(h+.9)/2,.68,z);bx(.08,.22,1.56,-h,.57,0);
+ bx(.55,.25,.6,-1.4,.6,0,mat(0x555b61,.7,.4)).name="engine";
+ const sh=new THREE.Shape(c.roof.map(p=>new THREE.Vector2(...p)));
+ const top=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1.44,bevelEnabled:false}),glass);top.position.z=-.72;g.add(top);
+ const [a,b,d]=c.roof;bx(d[0]-b[0],.06,1.5,(b[0]+d[0])/2,b[1]+.02,0);
+ for(const z of [-.78,.78])for(const x of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.22,24),mat(0x0c0d0e,0,.9));w.rotation.x=Math.PI/2;w.position.set(x,.33,z);w.name="KAMA_E224";g.add(w);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.24,12),mat(0xc3cad1,.9,.3));cap.position.copy(w.position);cap.rotation.x=Math.PI/2;cap.name="KAMA_E224";g.add(cap);}
+ for(const z of [-.55,.55]){bx(.04,.12,id==="2107"?.28:.36,-h-.05,.66,z,mat(0xeaf6ff,.4,.1));bx(.04,.14,.3,h+.01,.7,z,mat(0xb3151b,.3,.3));}
+ const bm=id==="2107"?mat(0xd8dde2,1,.2):mat(0x1a1d20);for(const x of [-h-.02,h+.02])bx(.1,.12,1.66,x,.48,0,bm);
+ car.add(g,shadow,engineBay());
+ const hinge=(key,px,py,pz,w,ht,dp,cx,cy,axis,max)=>{const p=new THREE.Group();p.position.set(px,py,pz);bx(w,ht,dp,cx,cy,0,pm,p);car.add(p);parts[key]={p,axis,max,open:false,t:0};};
+ hinge("hood",-.9,.91,0,h-.9,.05,1.56,-(h-.9)/2,0,"z",-.9);
+ hinge("trunk",1.1,.89,0,h-1.1,.05,1.56,(h-1.1)/2,0,"z",1);
+ for(const z of [-.81,.81])for(const [n,x] of [["f",-.82],["b",.14]])hinge(n+z,x,.72,z,.92,.44,.05,.46,0,"y",z>0?-1:1);
+ car.traverse(o=>{if(o.isMesh&&o!==shadow){o.castShadow=o.material!==glass;o.receiveShadow=true;}});}
+window.useCar=id=>{
+ if(id==="2110"&&saved){car.clear();car.add(...saved.kids);for(const k in parts)delete parts[k];Object.assign(parts,saved.parts);paint.clear();for(const [k,v] of saved.paint)paint.set(k,v);blades.length=0;blades.push(...saved.blades);}
+ else build(id);
+ car.updateMatrixWorld(true);setColor(color);R.shadowMap.needsUpdate=true;};
+const cab=new THREE.Group();cab.visible=false;scene.add(cab);
+const cbx=(w,ht,d,x,y,z,c=0x1b1f24)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,ht,d),mat(c,.2,.7));o.position.set(x,y,z);cab.add(o);return o;};
+cbx(.3,.3,1.6,-.75,.72,0);cbx(2,.1,1.6,0,.35,0);cbx(1.3,.08,1.6,.1,1.62,0);
+for(const z of [-.78,.78]){cbx(.07,.85,.07,-.72,1.25,z).rotation.z=-.3;cbx(1.8,.5,.06,0,.65,z,0x2a3038);}
+for(const z of [-.35,.35])cbx(.25,.6,.5,.95,.8,z,0x30363e);
+const wheel=new THREE.Mesh(new THREE.TorusGeometry(.19,.022,10,32),mat(0x0c0d0e,.1,.6));wheel.position.set(-.36,.78,.35);wheel.rotation.y=Math.PI/2;cab.add(wheel);cbx(.03,.035,.36,-.36,.78,.35,0x0c0d0e);
+const gc=document.createElement("canvas");gc.width=512;gc.height=256;const gx=gc.getContext("2d"),gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;
+const panel=new THREE.Mesh(new THREE.PlaneGeometry(.46,.23),new THREE.MeshBasicMaterial({map:gt,toneMapped:false}));panel.position.set(-.58,.98,.35);panel.rotation.y=Math.PI/2;cab.add(panel);
+function gauges(){gx.fillStyle="#0a0e12";gx.fillRect(0,0,512,256);
+ for(const [cx,v,max,label] of [[128,spd,200,"км/ч"],[384,rpm/1000,8,"x1000 об"]]){
+  const A=k=>Math.PI*(.75+1.5*k),P=(k,rr)=>[cx+Math.cos(A(k))*rr,132+Math.sin(A(k))*rr];
+  gx.strokeStyle=gx.fillStyle="#e8edf2";gx.lineWidth=4;gx.font="20px Arial";gx.textAlign="center";gx.textBaseline="middle";
+  for(let i=0;i<=(max===200?10:8);i++){const k=i/(max===200?10:8);gx.beginPath();gx.moveTo(...P(k,100));gx.lineTo(...P(k,112));gx.stroke();gx.fillText(k*max,...P(k,82));}
+  gx.fillText(label,cx,190);gx.font="bold 34px Arial";gx.fillText(max===200?Math.round(spd):v.toFixed(1),cx,225);
+  gx.strokeStyle="#ff7a2f";gx.lineWidth=7;gx.beginPath();gx.moveTo(cx,132);gx.lineTo(...P(Math.min(1,v/max),95));gx.stroke();}
+ gt.needsUpdate=true;}
+$("camb").onclick=()=>{inCab=!inCab;if(inCab){y0=yaw;p0=pitch;}else{yaw=y0;pitch=p0;}
+ cab.visible=inCab;car.visible=!inCab;$("info").hidden=true;cv.width=0;orbit();};
 let failed=false;
 man.onLoad=()=>{if(!failed)$("load").style.display="none";};
 $("msg").textContent="Загрузка машины…";
-new FBXLoader(man).load("CarModel.fbx",m=>{show(m);setColor(color);},
+new FBXLoader(man).load("CarModel.fbx",m=>{show(m);saved={kids:[...car.children],parts:{...parts},paint:new Map(paint),blades:[...blades]};setColor(color);if(carId!=="2110")useCar(carId);},
  x=>{$("msg").textContent="Загрузка машины… "+(x.total?Math.round(x.loaded/x.total*100)+"%":Math.round(x.loaded/1048576)+" МБ");},
- e=>{failed=true;console.warn(e);$("msg").textContent="Не удалось загрузить модель.";});
+ e=>{failed=true;console.warn(e);$("msg").textContent="Не удалось загрузить модель.";if(carId!=="2110")useCar(carId);});
 })();
 </script></body></html>
