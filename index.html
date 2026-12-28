@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&display=swap">
 <title>GARAGE LAB — диагностика ВАЗ-2110</title>
 <meta name="claude:search" content="Тренажёр автоэлектрика для ВАЗ-2110 16V: 3D-модель автомобиля, виртуальный мультиметр, учебные неисправности и ремонт.">
 <style>
@@ -41,7 +42,14 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 #ign{position:relative}#ign.on::after{content:"";position:absolute;top:5px;right:14px;width:8px;height:8px;border-radius:50%;background:#00d40a;box-shadow:0 0 6px #00d40a}
 #info{position:fixed;z-index:7;left:8px;right:8px;margin:auto;max-width:560px;top:calc(120px + env(safe-area-inset-top,0px));padding:12px;border-radius:18px;background:rgba(16,19,23,.95);border:1px solid rgba(255,255,255,.16)}
 #info b{color:#63cdf5;font-size:15px}
-#live div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}#live small{color:var(--dim);display:block}#live b{font-size:16px;white-space:nowrap}
+#ecu{background:#101010;border-color:#ffffff24;font-variant-numeric:tabular-nums}
+.ecu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}.ecu-head h2{margin:0;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+#link{font-size:11px;color:#b8b8b8}#mil{padding:4px 8px;border-radius:6px;border:1px solid #ffffff24;font:bold 11px Arial;color:#555}#mil.on{color:#101010;background:#ff9a20;box-shadow:0 0 10px #ff9a2088}
+#live{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#live button{margin:0;text-align:left;padding:8px 10px;border-radius:10px;background:#1c1c1c;border:1px solid #ffffff1c}#live button.on{border-color:#8edbc7;background:#1d2a28}
+#live span,#live small{display:block;font-size:11px;color:#b8b8b8}#live small{color:#7d7d7d;font-size:10px}
+#live b{display:block;font:600 24px Oswald,"Arial Narrow",sans-serif;color:#f7f7f7;margin:2px 0}
+#ecu canvas{height:90px;margin-top:8px;background:#161616;border:1px solid #ffffff1c}#trendname{font-size:11px;margin-top:4px}
 </style></head><body><div id="load" style="position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center">
 <h1>GARAGE LAB</h1><p id="msg">Загрузка игры…</p>
 <button style="max-width:220px" onclick="this.parentNode.style.display='none'">Играть без 3D</button></div>
@@ -56,10 +64,10 @@ nav b{display:block;color:#63cdf5;font-size:14px}nav small{color:#cfd8e0}
 <div class="row"><button data-part="door L front">Перед. левая</button><button data-part="door R front">Перед. правая</button></div>
 <div class="row"><button data-part="door L back">Задняя левая</button><button data-part="door R back">Задняя правая</button></div>
 <div class="row" id="colors"></div></section></div>
-<div class="tab"><section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
+<div class="tab"><section id="ecu"><div class="ecu-head"><h2>ЭБУ · Январь</h2><span id="link"></span><span id="mil">CHECK</span></div><div id="live"></div><canvas id="trend" width="600" height="160" role="img" aria-label="График параметра"></canvas><p id="trendname"></p></section>
+<section><h2>Мультиметр</h2><div id="lcd">0.00</div><select id="mode"><option value="dc">Напряжение V=</option><option value="ac">Напряжение V~</option><option value="ohm">Сопротивление Ω</option></select>
 <p>Красный щуп</p><select id="red"></select><p>Чёрный щуп</p><select id="black"></select><button id="meas" class="go">Измерить</button><p id="note"></p></section>
 <section><h2>Осмотр</h2><div class="row"><button data-chk="fuel">Давление топлива</button><button data-chk="spark">Искра</button></div><div class="row"><button data-chk="plug">Свечи</button><button data-chk="cool">Охлаждение</button></div><p id="chk"></p></section>
-<section><h2>Живые параметры ЭБУ</h2><div id="live">Включите зажигание.</div></section>
 <section><h2>Сканер ЭБУ</h2><div class="row"><button id="scan">Считать</button><button id="clear">Стереть ошибки</button></div><p id="obd" style="white-space:pre-line"></p></section>
 <section><h2>Осциллограф</h2><select id="ch"><option value="dpkv">ДПКВ</option><option value="maf">ДМРВ</option><option value="coil">Модуль зажигания</option></select><canvas id="osc" width="600" height="220" style="height:auto;background:#07140c"></canvas></section></div>
 <div class="tab"><section><h2>Ремонт</h2><p>Выключите зажигание и выберите, что чинить.</p><div id="fixes"></div><p id="rep" style="white-space:pre-line"></p>
@@ -159,7 +167,7 @@ $("eng").onclick=()=>{
  const ok=!noStart();play(ok);if(ok)startAt=Date.now();
  if(noStart()){status("Стартер крутит, не заводится");return;}
  S.eng=true;status({maf:"Обороты плавают",coil:"Двигатель троит",plug:"Двигатель троит",ground:"Работает неровно",fan:"Температура растёт",therm:"Температура растёт"}[S.fault]);};
-function set(f){S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
+function set(f){if(typeof hist!=="undefined")try{hist.length=0}catch(e){}S.fault=f;S.ign=S.eng=false;crank=0;status();idle();$("lcd").textContent="0.00";for(const i of ["note","rep","chk","obd"])$(i).textContent="";$("after").hidden=true;}
 function tab(n){all("nav button").forEach((b,i)=>b.classList.toggle("on",i===n));all(".tab").forEach((d,i)=>d.classList.toggle("on",i===n));}
 all(".tab").forEach(d=>{const x=document.createElement("button");x.className="close";x.textContent="Закрыть";x.onclick=()=>tab(-1);d.prepend(x);});
 all("nav button").forEach(b=>b.onclick=()=>tab(+b.dataset.t));
@@ -200,13 +208,21 @@ all("[data-chk]").forEach(b=>b.onclick=()=>{const f=S.fault,k=b.dataset.chk;$("c
 $("scan").onclick=()=>{$("obd").textContent=!S.ign?"Включите зажигание.":noEcu()?"Нет связи с ЭБУ.":({dpkv:"P0335: цепь датчика коленвала",maf:"P0102: низкий сигнал ДМРВ",coil:"P0300: пропуски воспламенения",plug:"P0300: пропуски воспламенения",ox:"P0562: низкое напряжение",alt:"P0562: низкое напряжение"}[S.fault]||"Ошибок нет")+"\nОбороты: "+Math.round(rpm/10)*10;};
 $("clear").onclick=()=>$("obd").textContent="Ошибки стёрты. Если причина осталась, код вернётся.";
 // живые параметры: учебные, приближённые значения
-let temp=20;
+let temp=20,sel=0;const tiles=[],hist=[];
+function tile(i,r){const b=document.createElement("button");b.innerHTML=`<span>${r[0]}</span><b></b><small>${r[1]}</small>`;
+ b.classList.toggle("on",i===sel);b.onclick=()=>{sel=i;tiles.forEach((x,j)=>x.classList.toggle("on",j===i));trend(r[0]);};$("live").append(b);return b;}
+function trend(name){const c=$("trend").getContext("2d"),h=hist[sel]||[],v=h.filter(x=>!isNaN(x));c.clearRect(0,0,600,160);
+ if(!v.length){$("trendname").textContent=name+": нет данных";return;}
+ let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<1){lo-=.5;hi+=.5;}
+ c.strokeStyle="#8edbc7";c.lineWidth=3;c.beginPath();let pen=false;
+ h.forEach((x,i)=>{if(isNaN(x)){pen=false;return;}const y=145-(x-lo)/(hi-lo)*130;pen?c.lineTo(i*6,y):c.moveTo(i*6,y);pen=true;});c.stroke();
+ $("trendname").textContent=name+" за 30 с: от "+lo.toFixed(1)+" до "+hi.toFixed(1);}
 setInterval(()=>{
  const f=S.fault,hot=f==="fan"||f==="therm",t=Date.now(),n=()=>Math.random()-.5;
  temp+=((S.eng?(hot?118:92):20)-temp)*(S.eng?.008:.001);
- const box=$("live");
- if(!S.ign){box.textContent="Включите зажигание.";return;}
- if(noEcu()){box.textContent="Нет связи с ЭБУ.";return;}
+ const on=S.ign&&!noEcu();
+ $("link").textContent=!S.ign?"зажигание выкл":on?"● связь есть":"○ нет связи";
+ $("mil").classList.toggle("on",on&&(!S.eng||["dpkv","maf","coil","plug","ox","alt"].includes(f)));
  const miss=f==="coil"||f==="plug",run=S.eng,load=Math.max(0,(rpm-850)/5150);
  const o2=!run?.45:f==="maf"?.12+n()*.06:miss?.14+n()*.1:.45+.38*Math.sin(t/220);
  const rows=[
@@ -221,7 +237,11 @@ setInterval(()=>{
   ["Состав смеси","норма 14,4–15,0",run?(f==="maf"?17.2+n()*1.6:miss?16.1+n()*1.4:14.7+n()*.4).toFixed(1):"—"],
   ["Давление топлива","норма около 3 бар",f==="pump"?"0,0 бар":"3,0 бар"],
   ["Давление во впуске","холостые 30–40",Math.round(run?33+load*60+(["coil","plug","ground","maf","ox"].includes(f)?8+n()*10:n()*2):100)+" кПа"]];
- box.innerHTML=rows.map(r=>`<div><span>${r[0]}<small>${r[1]}</small></span><b>${r[2]}</b></div>`).join("");
+ rows.forEach((r,i)=>{
+  const v=on?String(r[2]):"—",el=tiles[i]||(tiles[i]=tile(i,r));
+  el.querySelector("b").textContent=v;
+  hist[i]=hist[i]||[];hist[i].push(on?parseFloat(v.replace(",",".")):NaN);if(hist[i].length>100)hist[i].shift();});
+ trend(rows[sel][0]);
 },300);
 const g=$("osc").getContext("2d");let ph=0;
 setInterval(()=>{const ch=$("ch").value,live=(S.eng||Date.now()<crank&&!noCrank())&&!noEcu();ph+=live?9:0;g.clearRect(0,0,600,220);g.strokeStyle="#5dff8a";g.lineWidth=3;g.beginPath();
